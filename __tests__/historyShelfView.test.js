@@ -1,0 +1,15 @@
+jest.mock('../src/reader/ShelfEmpty',()=>({ShelfEmpty:()=>null}));
+import React,{useState} from 'react';
+import TestRenderer,{act} from 'react-test-renderer';
+import {HistoryShelfView} from '../src/reader/HistoryShelfView';
+const mockConfirm=jest.fn();
+jest.mock('../src/ui/InTreeOverlay',()=>({useConfirmDialog:()=>mockConfirm}));
+jest.mock('react-native',()=>{const React=require('react');const c=name=>({children,...props})=>React.createElement(name,props,children);return {FlatList:c('FlatList'),Pressable:c('Pressable'),Text:c('Text'),TextInput:c('TextInput'),View:c('View'),Modal:c('Modal'),ScrollView:c('ScrollView')};});
+global.IS_REACT_ACT_ENVIRONMENT=true;
+const item=(source,comicId,title)=>({source,comicId,title,chapterId:'1',chapterTitle:'',chapterOrder:1,pageIndex:2,createdAt:'2024-01-01T00:00:00Z',lastReadAt:'2024-01-01T00:00:00Z'});
+const records=[item('a','1','甲'),item('b','1','乙')];
+function Fixture({remove,open=()=>{},initialKeyword=''}){const [selection,setSelection]=useState(null),[query,setQuery]=useState({keyword:initialKeyword,sort:'dd',sources:[]});return <HistoryShelfView items={records} query={query} onQuery={setQuery} sources={[]} selection={selection} onSelection={setSelection} onOpen={open} onRemove={remove} onError={()=>{}} columns={1} cardWidth={300} detailLayout renderComic={(item,onPress,onLongPress,selected)=><Card onPress={onPress} onLongPress={onLongPress} selected={selected}/>}/>;}
+function Card(props){return <card {...props}/>;}
+const press=async(tree,label)=>{const node=tree.root.findAllByType('Pressable').find(x=>x.props.accessibilityLabel===label);await act(async()=>node.props.onPress());};
+test('搜索结果全选只选择可见记录，并在确认后删除',async()=>{const remove=jest.fn();let tree;await act(async()=>{tree=TestRenderer.create(<Fixture remove={remove} initialKeyword="甲"/>);});await press(tree,'多选');await press(tree,'全选');await press(tree,'删除已选');expect(remove).not.toHaveBeenCalled();const dialog=mockConfirm.mock.calls.at(-1)[0];await act(async()=>dialog.onConfirm());expect(remove).toHaveBeenCalledWith([records[0]]);expect(tree.root.findAllByType('Pressable').some(x=>x.props.accessibilityLabel==='多选')).toBe(true);await act(async()=>tree.unmount());});
+test('长按可进入单项多选，点击切换选择而不打开详情',async()=>{const open=jest.fn();let tree,cell;await act(async()=>{tree=TestRenderer.create(<Fixture remove={()=>{}} open={open}/>);});let list=tree.root.findByType('FlatList');await act(async()=>{cell=TestRenderer.create(list.props.renderItem({item:records[1]}));});await act(async()=>cell.root.findByType('card').props.onLongPress());list=tree.root.findByType('FlatList');await act(async()=>cell.update(list.props.renderItem({item:records[1]})));await press(cell,'多选此漫画');list=tree.root.findByType('FlatList');await act(async()=>cell.update(list.props.renderItem({item:records[1]})));expect(cell.root.findByType('card').props.selected).toBe(true);await act(async()=>cell.root.findByType('card').props.onPress());expect(open).not.toHaveBeenCalled();expect(tree.root.findAllByType('Text').some(x=>Array.isArray(x.props.children)&&x.props.children.join('')==='已选择 0')).toBe(true);await act(async()=>{cell.unmount();tree.unmount();});});

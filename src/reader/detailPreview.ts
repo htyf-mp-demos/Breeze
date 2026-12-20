@@ -1,0 +1,10 @@
+import type {ComicPluginRuntime} from '../plugin/unifiedComicPlugin';
+const map=(x:unknown):Record<string,unknown>=>x&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:{};
+const str=(x:unknown)=>x==null?'':String(x);
+const integer=(x:unknown,fallback:number)=>{if(typeof x==='number'&&Number.isFinite(x))return Math.trunc(x);if(typeof x==='string'&&/^[+-]?\d+$/.test(x.trim()))return Number(x);return fallback;};
+export type PreviewItem={id:string;name:string;path:string;url:string;extern:Record<string,unknown>};
+export function previewCapability(normal:Record<string,unknown>){const candidates=[map(normal.preview),map(map(normal.extern).preview),map(map(map(normal.comicInfo).extern).preview)],preview=candidates.find(item=>Object.keys(item).length>0)??{};return {enabled:preview.enabled===true,extern:map(preview.extern)};}
+export function parsePreview(response:unknown){const root=map(response),data=map(root.data),nested=map(data.preview),body=Object.keys(nested).length?nested:Object.keys(data).length?data:root,paging=map(body.paging);const items=(Array.isArray(body.items)?body.items:[]).map((value:unknown):PreviewItem=>{const item=map(value),thumbnail=map(item.thumbnail),image=map(item.image),source=Object.keys(thumbnail).length?thumbnail:Object.keys(image).length?image:item;return {id:str(item.id),name:str(item.name??source.name??item.originalName),path:str(source.path),url:str(source.url??source.fileServer),extern:map(item.extern)};});return {items,page:integer(paging.page,1),pages:integer(paging.pages,1),hasReachedMax:paging.hasReachedMax===true,extern:map(root.extern)};}
+export async function fetchDetailPreview(plugin:ComicPluginRuntime,comicId:string,page:number,extern:Record<string,unknown>){return parsePreview(await plugin.call('getPreview',[{comicId,page,extern}]));}
+export function appendPreviewUnique(current:PreviewItem[],incoming:PreviewItem[]){const result=[...current],keys=new Set(current.map(key));for(const item of incoming)if(!keys.has(key(item))){keys.add(key(item));result.push(item);}return result;}
+function key(item:PreviewItem){return item.id.trim()?`id:${item.id}`:`path:${item.path}|url:${item.url}`;}

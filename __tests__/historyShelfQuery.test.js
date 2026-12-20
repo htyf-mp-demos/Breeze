@@ -1,0 +1,5 @@
+import {initialHistoryShelfQuery,queryHistoryShelf} from '../src/reader/historyShelfQuery';
+const item=(source,title,updatedAt,extra={})=>({source,comicId:title,title,chapterId:'1',chapterTitle:'',chapterOrder:1,pageIndex:2,createdAt:updatedAt,lastReadAt:updatedAt,updatedAt,...extra});
+const entries=[item('a','漫畫甲','2024-01-01T00:00:00.000001Z',{creator:{name:'作者'}}),item('b','漫畫乙','2024-01-01T00:00:00.000002Z'),item('a','損壞時間','bad'),item('a','已刪除','2025-01-01T00:00:00Z',{deleted:true})];
+test('历史搜索支持繁简转换、元数据与图源组合',()=>{expect(queryHistoryShelf(entries,{keyword:'漫画',sort:'dd',sources:['a']}).map(x=>x.title)).toEqual(['漫畫甲']);expect(queryHistoryShelf(entries,{keyword:'作者',sort:'dd',sources:[]}).map(x=>x.title)).toEqual(['漫畫甲']);});
+test('历史按更新时间和微秒排序，坏时间始终排末尾',()=>{expect(queryHistoryShelf(entries,initialHistoryShelfQuery()).map(x=>x.title)).toEqual(['漫畫乙','漫畫甲','損壞時間']);expect(queryHistoryShelf(entries,{keyword:'',sort:'da',sources:[]}).map(x=>x.title)).toEqual(['漫畫甲','漫畫乙','損壞時間']);});

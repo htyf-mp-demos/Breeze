@@ -1,0 +1,52 @@
+import React from 'react';
+import TestRenderer,{act} from 'react-test-renderer';
+import {CommentsView} from '../src/comments/CommentsView';
+jest.mock('react-native',()=>{const React=require('react');const c=name=>({children,...props})=>React.createElement(name,props,children);return {ActivityIndicator:c('ActivityIndicator'),Pressable:c('Pressable'),Text:c('Text'),TextInput:c('TextInput'),View:c('View'),FlatList:({data,renderItem,...props})=>React.createElement('FlatList',props,data.map((item,index)=>React.createElement(React.Fragment,{key:index},renderItem({item,index}))))};});
+jest.mock('../src/ui/InTreeOverlay',()=>{const React=require('react');return {InTreeOverlay:({visible,children})=>visible?React.createElement('Overlay',null,children):null};});
+global.IS_REACT_ACT_ENVIRONMENT=true;
+const button=(tree,label)=>tree.root.findAllByType('Pressable').find(x=>x.props.accessibilityLabel===label);
+test('发表后直接插入新评论，并丢弃之前正在加载的分页',async()=>{
+ let finishPage;const page=new Promise(resolve=>{finishPage=resolve;});
+ const plugin={call:jest.fn((name,args)=>name==='postComment'?Promise.resolve({data:{created:{id:'new',content:'新评论'},insertHint:{strategy:'prependAfterTop'}}}):args[0].page===2?page:Promise.resolve({data:{items:[{id:'old',content:'旧评论'}],canComment:{comic:true},paging:{hasReachedMax:false}}}))};
+ const dispose=jest.fn(),open=jest.fn().mockResolvedValue({plugin,dispose});let tree;
+ await act(async()=>{tree=TestRenderer.create(<CommentsView comicId="comic" open={open}/>);});
+ await act(async()=>{tree.root.findByType('FlatList').props.onEndReached();});
+ await act(async()=>button(tree,'发表评论').props.onPress());
+ await act(async()=>tree.root.findByType('BottomSheetTextInput').props.onChangeText('新评论'));
+ await act(async()=>{button(tree,'发送').props.onPress();});
+ expect(tree.root.findAllByType('Text').map(x=>x.props.children)).toContain('新评论');
+ await act(async()=>{finishPage({data:{items:[{id:'late',content:'过期分页'}],paging:{hasReachedMax:true}}});await page;});
+ expect(tree.root.findAllByType('Text').map(x=>x.props.children)).not.toContain('过期分页');
+ expect(plugin.call.mock.calls.filter(([name])=>name==='getCommentFeed')).toHaveLength(2);
+ await act(async()=>tree.unmount());expect(dispose).toHaveBeenCalledTimes(1);
+});
+test('回复成功后展开并插入返回的回复，更新父评论数量',async()=>{
+ const plugin={call:jest.fn((name)=>name==='postCommentReply'?Promise.resolve({data:{created:{id:'reply',content:'新回复'},insertHint:{strategy:'prepend',targetCommentId:'parent'}}}):Promise.resolve({data:{items:[{id:'parent',content:'父评论',replyCount:1}],canComment:{reply:true},paging:{hasReachedMax:true}}}))};
+ const open=jest.fn().mockResolvedValue({plugin,dispose:jest.fn()});let tree;
+ await act(async()=>{tree=TestRenderer.create(<CommentsView comicId="comic" open={open}/>);});
+ await act(async()=>button(tree,'回复').props.onPress());
+ await act(async()=>tree.root.findByType('BottomSheetTextInput').props.onChangeText('新回复'));
+ await act(async()=>{button(tree,'发送').props.onPress();});
+ expect(tree.root.findAllByType('Text').map(x=>x.props.children)).toContain('新回复');
+ expect(button(tree,'收起回复')).toBeDefined();
+ await act(async()=>button(tree,'收起回复').props.onPress());
+ expect(button(tree,'2 条回复')).toBeDefined();
+ await act(async()=>tree.unmount());
+});
+test('图源运行时启动失败可重试，退出后释放新运行时',async()=>{
+ const dispose=jest.fn(),plugin={call:jest.fn().mockResolvedValue({data:{paging:{hasReachedMax:true}}})};
+ const open=jest.fn().mockRejectedValueOnce(new Error('启动失败')).mockResolvedValueOnce({plugin,dispose});let tree;
+ await act(async()=>{tree=TestRenderer.create(<CommentsView comicId="comic" open={open}/>);});
+ expect(tree.root.findAllByType('Text').map(x=>x.props.children)).toContain('启动失败');
+ await act(async()=>button(tree,'重试').props.onPress());
+ expect(open).toHaveBeenCalledTimes(2);expect(plugin.call).toHaveBeenCalledTimes(1);
+ await act(async()=>tree.unmount());expect(dispose).toHaveBeenCalledTimes(1);
+});
+test('评论发送期间禁用遮罩与下滑关闭，避免中断输入',async()=>{
+ let complete;const pending=new Promise(resolve=>{complete=resolve;});
+ const plugin={call:jest.fn(name=>name==='postComment'?pending:Promise.resolve({data:{items:[],canComment:{comic:true},paging:{hasReachedMax:true}}}))};
+ let tree;await act(async()=>{tree=TestRenderer.create(<CommentsView comicId="comic" open={()=>Promise.resolve({plugin,dispose:jest.fn()})}/>);});
+ await act(async()=>button(tree,'发表评论').props.onPress());await act(async()=>tree.root.findByType('BottomSheetTextInput').props.onChangeText('测试内容'));
+ await act(async()=>{button(tree,'发送').props.onPress();});expect(tree.root.findByType('BottomSheet').props.enablePanDownToClose).toBe(false);expect(button(tree,'关闭评论输入').props.disabled).toBe(true);
+ await act(async()=>{complete({data:{created:{id:'new',content:'测试内容'},insertHint:{strategy:'prepend'}}});await pending;});await act(async()=>tree.unmount());
+});

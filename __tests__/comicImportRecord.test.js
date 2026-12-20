@@ -1,0 +1,5 @@
+import {parseComicImportRecord} from '../src/reader/comicImportRecord';
+const identity={source:'s',comicId:'c'};
+const record={...identity,title:'漫画',updatedAt:'2026-01-01T00:00:00.000Z',downloadedAt:'2026-01-01T00:00:00.000Z',comicMetadata:{description:'',cover:{},creator:{},titleMeta:[],metadata:[]},chapters:[{chapter:{id:'1',name:'第一话',order:1,groupTitle:'',requestId:null,storageId:'1',extern:{}},snapshot:{epId:'1',epName:'第一话',epPages:'1',length:1,docs:[{id:'1',path:'a.jpg',originalName:'a.jpg',fileServer:'',storageChapterId:'1',extern:{}}]}}]};
+test('接受完整离线漫画快照',()=>expect(parseComicImportRecord(JSON.stringify(record),identity)).toEqual(record));
+test('拒绝损坏章节、身份、时间及非规范编码',()=>{for(const value of [{...record,comicId:'other'},{...record,updatedAt:'bad'},{...record,chapters:[]},{...record,chapters:[{chapter:{},snapshot:{}}]}])expect(()=>parseComicImportRecord(JSON.stringify(value),identity)).toThrow();expect(()=>parseComicImportRecord(' '+JSON.stringify(record),identity)).toThrow();});

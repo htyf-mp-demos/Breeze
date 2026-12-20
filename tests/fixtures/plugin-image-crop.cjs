@@ -1,0 +1,6 @@
+module.exports={
+ getInfo(){return {uuid:'breeze-crop-fixture104',name:'图片裁剪测试104',version:'1.0.0'}},
+ getSettingsBundle(){return {scheme:{sections:[]},data:{values:{}}}},
+ getCapabilitiesBundle(){return {scheme:{actions:[{label:'执行图片裁剪',fnPath:'run'}]},data:{}}},
+ async run(){const out=await bridge.call('image.crop_by_regions',new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 4, 0, 0, 0, 2, 8, 6, 0, 0, 0, 127, 168, 125, 99, 0, 0, 0, 18, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31, 132, 145, 32, 170, 0, 0, 11, 37, 15, 241, 192, 188, 13, 39, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]),[{number:2,x:2,y:0,width:2,height:2},{number:1,x:0,y:0,width:2,height:2}]);const webp=b=>Array.isArray(b)&&b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70&&b[8]===87&&b[9]===69&&b[10]===66&&b[11]===80;return {message:'裁剪结果：'+out.map(v=>v.number).join(',')+'；WebP：'+out.every(v=>webp(v.imgData))+'；不同区域：'+(JSON.stringify(out[0].imgData)!==JSON.stringify(out[1].imgData))}}
+};

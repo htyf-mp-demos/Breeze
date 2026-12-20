@@ -1,0 +1,4 @@
+import {detailRecommendations,recommendationCardWidth} from '../src/reader/detailRecommendations';
+test('推荐优先使用 unifiedItem，并丢弃无法打开的记录',()=>{const result=detailRecommendations({recommend:[{id:'fallback',title:'原始',source:'s',cover:{path:'a'}},{id:'ignored',extern:{unifiedItem:{id:'nested',title:'推荐',source:'s',cover:{path:'b'}}}},{id:'',title:'无效'},{id:'none',title:'无数据'},{id:'ignored',extern:{unifiedItem:{}}}]});expect(result).toEqual([{source:'s',id:'fallback',title:'原始',cover:{path:'a'}},{source:'s',id:'nested',title:'推荐',cover:{path:'b'}}]);});
+
+test('推荐卡片按设备最短边区分手机和平板，方向变化时宽度保持一致',()=>{expect(recommendationCardWidth(390,844)).toBe(112.5);expect(recommendationCardWidth(844,390)).toBe(112.5);expect(recommendationCardWidth(768,1024)).toBe(150);expect(recommendationCardWidth(1024,768)).toBe(150);});
