@@ -23,8 +23,8 @@ function RetainedTabNavigator({children,selected,visible,onSelect,onRouteChange,
 const Tabs=createNavigatorFactory(RetainedTabNavigator)();
 
 /** 五个主入口由标签导航器管理；搜索使用上层栈页面。 */
-export function MainTabRoutes({legacy,instant,bottomInset,selected,onSelect,bridge,home,cloud,shelf,discover,more,dark=false}:{legacy?:boolean;instant?:boolean;bottomInset?:number;dark?:boolean;selected:MainTab|null;onSelect:(tab:MainTab)=>boolean;bridge?:TabNavigationBridge;home:React.ReactNode;cloud:React.ReactNode;shelf:React.ReactNode;discover:React.ReactNode;more:React.ReactNode}){
- return <Tabs.Navigator selected={selected} visible={selected!==null} bridge={bridge} onSelect={(name:string)=>onSelect(name as MainTab)} onRouteChange={(name:string)=>onSelect(name as MainTab)} footer={(name:string,select:(name:string)=>void)=><MainNavigation legacy={legacy} instant={instant} bottomInset={bottomInset} dark={dark} selected={name as MainTab} onSelect={select}/> }>
+export function MainTabRoutes({locale,visibleTabs,legacy,instant,bottomInset,selected,onSelect,bridge,home,cloud,shelf,discover,more,dark=false}:{locale?:'zh_CN'|'en_US';visibleTabs?:readonly MainTab[];legacy?:boolean;instant?:boolean;bottomInset?:number;dark?:boolean;selected:MainTab|null;onSelect:(tab:MainTab)=>boolean;bridge?:TabNavigationBridge;home:React.ReactNode;cloud:React.ReactNode;shelf:React.ReactNode;discover:React.ReactNode;more:React.ReactNode}){
+ return <Tabs.Navigator selected={selected} visible={selected!==null} bridge={bridge} onSelect={(name:string)=>onSelect(name as MainTab)} onRouteChange={(name:string)=>onSelect(name as MainTab)} footer={(name:string,select:(name:string)=>void)=><MainNavigation locale={locale} visible={visibleTabs} legacy={legacy} instant={instant} bottomInset={bottomInset} dark={dark} selected={name as MainTab} onSelect={select}/> }>
   <Tabs.Screen name="home">{()=>home}</Tabs.Screen><Tabs.Screen name="cloud">{()=>cloud}</Tabs.Screen><Tabs.Screen name="shelf">{()=>shelf}</Tabs.Screen><Tabs.Screen name="discover">{()=>discover}</Tabs.Screen><Tabs.Screen name="more">{()=>more}</Tabs.Screen>
  </Tabs.Navigator>;
 }

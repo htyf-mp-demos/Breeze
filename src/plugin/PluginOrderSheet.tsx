@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {PanResponder,Pressable,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { PanResponder, Pressable, View } from 'react-native';
 import BottomSheet,{BottomSheetScrollView} from '@gorhom/bottom-sheet';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {InTreeOverlay} from '../ui/InTreeOverlay';

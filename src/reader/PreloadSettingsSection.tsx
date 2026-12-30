@@ -1,6 +1,7 @@
 import React,{useState} from 'react';
 import BottomSheet,{BottomSheetScrollView} from '@gorhom/bottom-sheet';
-import {Pressable,Text,View,useWindowDimensions} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import {InTreeOverlay} from '../ui/InTreeOverlay';
 import {useSheetDismiss} from '../ui/useSheetDismiss';
 import {SheetBackdrop} from '../ui/SheetBackdrop';

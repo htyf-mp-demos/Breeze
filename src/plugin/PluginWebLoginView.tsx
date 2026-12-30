@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {Platform,Pressable,StyleSheet,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import {WebView,type WebViewNavigation} from 'react-native-webview';
 import NitroCookies from 'react-native-nitro-cookies';
 import {loginCookieHeader,matchesLoginHost,matchesLoginRedirect,type WebLoginConfig} from './webLogin';

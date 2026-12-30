@@ -1,3 +1,4 @@
+import {resolve} from 'node:path';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -21,7 +22,7 @@ function setup() {
 
 test('源示例 CommonJS 包的默认导出可加载、查询和传播异常', async () => {
   const {dispatcher, binding} = setup();
-  const source = await readFile(new URL('../../../../github/Breeze/rust/rquickjs_playground/tests/fixtures/breeze-plugin-example.bundle.cjs', import.meta.url), 'utf8');
+  const source = await readFile(resolve(process.env.BREEZE_SOURCE || '.', 'rust/rquickjs_playground/tests/fixtures/breeze-plugin-example.bundle.cjs'), 'utf8');
   dispatcher.load('example', source);
   assert.equal((await dispatcher.invoke('example', 'getInfo', [{}])).name, 'Example Plugin');
   assert.equal((await dispatcher.invoke('example', 'searchComic', [{keyword: 'hello'}])).items[0].title, '示例漫画：hello');

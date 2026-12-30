@@ -1,5 +1,6 @@
 import React from 'react';
-import {Pressable,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, View } from 'react-native';
 import {SelectionSheet} from '../ui/SelectionSheet';
 
 export type SourceOption={id:string;name:string};

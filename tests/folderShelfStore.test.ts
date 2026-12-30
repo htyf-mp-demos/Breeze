@@ -98,3 +98,33 @@ test('移除当前目录链接只在最后引用时取消收藏，兼容旧根�
  store.removeFavoriteLink(null,'p','c');assert.equal(store.allLinks('favorite').length,0);assert.equal(JSON.parse(storage.getString(key)!).deleted,true);
  const legacy='reader-favorite:v1:["p","legacy"]';storage.set(legacy,JSON.stringify({...item,comicId:'legacy'}));store.removeFavoriteLink(null,'p','legacy');assert.equal(JSON.parse(storage.getString(legacy)!).deleted,true);
 });
+
+test('同级排序保留顺序，去重并忽略跨目录 ID，仅修改变化的版本',()=>{
+ const {store,storage}=setup();
+ const a=store.create('favorite',null,'A'),b=store.create('favorite',null,'B'),c=store.create('favorite',null,'C');
+ const child=store.create('favorite',a.syncId,'child');
+ const names=(asc=false)=>store.children('favorite',null,asc).map(f=>f.name);
+ store.reorder('favorite',null,[b.syncId,b.syncId,child.syncId,'missing',a.syncId]);
+ assert.deepEqual(names(),['B','A','C']);
+ assert.deepEqual(names(true),['B','A','C']);
+ const before=snapshotExpandedReaderSync(storage).folders;
+ assert.equal(before.find(f=>f.syncId===c.syncId)?.sortOrder,2);
+ assert.equal(before.find(f=>f.syncId===child.syncId)?.sortOrder,undefined);
+ store.reorder('favorite',null,[b.syncId,a.syncId,c.syncId]);
+ assert.deepEqual(snapshotExpandedReaderSync(storage).folders,before);
+ store.create('favorite',null,'D');
+ assert.deepEqual(names(),['B','A','C','D']);
+ store.reorder('favorite',null,null);
+ assert.deepEqual(names(),['D','C','B','A']);
+ assert.deepEqual(names(true),['A','B','C','D']);
+});
+
+test('下载目录移动后清除原顺序，不改动收藏目录',()=>{
+ const {store}=setup(),a=store.create('download',null,'A'),b=store.create('download',null,'B');
+ store.create('favorite',null,'A');
+ store.reorder('download',null,[a.syncId,b.syncId]);
+ assert.equal(store.children('download')[0].name,'A');
+ store.moveFolder('download',a.syncId,b.syncId);
+ assert.equal(store.children('download',b.syncId)[0].sortOrder,null);
+ assert.equal(store.children('favorite')[0].sortOrder,undefined);
+});

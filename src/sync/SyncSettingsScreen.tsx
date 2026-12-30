@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Pressable,ScrollView,Switch,Text,View,StatusBar} from 'react-native';
+import { Text } from '../ui/AppText';
+import { ActivityIndicator, Pressable, ScrollView, Switch, View, StatusBar } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {breezeStorage} from '../storage/storage';
 import {useConfirmDialog} from '../ui/InTreeOverlay';

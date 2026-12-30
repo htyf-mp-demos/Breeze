@@ -1,0 +1,2 @@
+# Keep patch hunks portable. A space by itself marks an empty context line.
+patches/*.patch text eol=lf whitespace=-blank-at-eol

@@ -1,5 +1,6 @@
 import React,{forwardRef,useEffect,useImperativeHandle,useState} from 'react';
-import {SectionList,Pressable,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { SectionList, Pressable, View } from 'react-native';
 import {detailChapterGroups,detailChapterSections} from './detailChapterGroups';
 import {DetailChapterRow} from './DetailOperationCards';
 import {detailTheme} from './detailTheme';

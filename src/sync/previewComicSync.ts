@@ -29,6 +29,6 @@ export async function previewComicSync(remote:ReadSyncRemote,decrypt:AesCtrDecry
   const favorites=records(raw,'favorites').map(value=>favoriteFromSync(value as unknown as ComicSyncRecord));
   const readPreferences=records(raw,'readPreferences').map(preferenceFromSync);
   // 其余类型仍需源端完整模型及版本向量合并，预览保留原始数据而不转换。
-  for(const key of ['follows','folders','links'])records(raw,key);
+  for(const key of ['follows','folders','links','searchSubscriptions','readChapters'])records(raw,key);
   return {path:selected.path,histories,favorites,readPreferences,raw};
 }

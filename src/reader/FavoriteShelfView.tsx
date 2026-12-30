@@ -1,10 +1,12 @@
+import { useCalm } from '../ui/useCalm';
 import { ShelfEmpty } from './ShelfEmpty';
 import { useShelfDrag } from './shelfDrag';
 import { FolderCovers, FolderTargets, folderContents } from './FolderChoices';
 import type { FolderDisplay } from './shelfDisplay';
 import { ShelfMotion } from './ShelfMotion';
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput } from '../ui/AppText';
+import { FlatList, Pressable, View } from 'react-native';
 import type { FavoriteComic } from './favoriteStore';
 import type { FolderShelfStore } from './folderShelfStore';
 import {
@@ -33,6 +35,7 @@ export const initialFavoriteShelfQuery = (
 export function FavoriteShelfView({
   displayMode = 'tree',
   renderFolderCover,
+  leftHand,
   instant,
   onRefresh,
   backAction,
@@ -57,8 +60,10 @@ export function FavoriteShelfView({
   onSortChange,
   queryState,
   onQueryState,
+  english = false,
   dark = false,
 }: {
+  leftHand?: boolean;
   instant?: boolean;
   onRefresh?: () => void;
   backAction?: React.MutableRefObject<(() => void) | null>;
@@ -68,6 +73,7 @@ export function FavoriteShelfView({
     width: number,
     height: number,
   ) => React.ReactNode;
+  english?: boolean;
   dark?: boolean;
   store: FolderShelfStore;
   items: FavoriteComic[];
@@ -97,6 +103,7 @@ export function FavoriteShelfView({
   sourceFilter: Set<string>;
   setSourceFilter: React.Dispatch<React.SetStateAction<Set<string>>>;
 }) {
+  const theme=useCalm(dark);
   const confirmDialog = useConfirmDialog();
   const [name, setName] = useState(''),
     [selected, setSelected] = useState<
@@ -161,8 +168,7 @@ export function FavoriteShelfView({
     folders =
       keyword.trim() || displayMode !== 'tree'
         ? []
-        : store.children('favorite', parent);
-    if (sort === 'da') folders.reverse();
+        : store.children('favorite', parent, sort === 'da');
     visible = queryFavoriteShelf(
       items,
       links,
@@ -277,12 +283,12 @@ export function FavoriteShelfView({
       onPress={press}
       style={{
         padding: 10,
-        backgroundColor: '#496c92',
+        backgroundColor: theme.accent,
         borderRadius: 5,
         margin: 3,
       }}
     >
-      <Text style={{ color: 'white' }}>{label}</Text>
+      <Text style={{ color: theme.accentFg }}>{label}</Text>
     </Pressable>
   );
   const drag = useShelfDrag<(typeof entries)[number]>(
@@ -325,7 +331,7 @@ export function FavoriteShelfView({
     };
   });
   if (failure)
-    return <Text style={{ color: dark ? 'white' : '#222' }}>{failure}</Text>;
+    return <Text style={{ color: theme.text }}>{failure}</Text>;
   const list = (
     <FlatList
       ref={drag.list}
@@ -375,7 +381,7 @@ export function FavoriteShelfView({
                       borderColor: '#aaa',
                       borderRadius: 5,
                       padding: 8,
-                      color: dark ? '#e6e0e9' : '#222',
+                      color: theme.text,
                     }}
                   />
                   {button('保存', () =>
@@ -569,7 +575,7 @@ export function FavoriteShelfView({
               borderRadius: 5,
               flex: 1,
               padding: 8,
-              color: dark ? '#e6e0e9' : '#222',
+              color: theme.text,
             }}
           />
           {!multi &&
@@ -597,7 +603,7 @@ export function FavoriteShelfView({
               alignItems: 'center',
             }}
           >
-            <Text style={{ fontSize: 24, color: '#2b8cee' }}>‹</Text>
+            <Text style={{ fontSize: 24, color: theme.accent }}>‹</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -609,7 +615,7 @@ export function FavoriteShelfView({
             <Text
               numberOfLines={1}
               ellipsizeMode="head"
-              style={{ color: dark ? '#f1f5f9' : '#1e293b' }}
+              style={{ color: theme.text }}
             >
               根目录 / {path.map(p => p.name).join(' / ')}
             </Text>
@@ -671,7 +677,7 @@ export function FavoriteShelfView({
             flexWrap: 'wrap',
           }}
         >
-          <Text style={{ flexGrow: 1, color: dark ? '#e6e0e9' : '#222' }}>
+          <Text style={{ flexGrow: 1, color: theme.text }}>
             选择目标收藏夹
           </Text>
           {button(targets.has(parent) ? '取消此目标' : '选为目标', () =>
@@ -717,7 +723,7 @@ export function FavoriteShelfView({
               borderRadius: 5,
               flex: 1,
               padding: 8,
-              color: dark ? '#e6e0e9' : '#222',
+              color: theme.text,
             }}
           />
           {button('新建', () =>
@@ -730,7 +736,7 @@ export function FavoriteShelfView({
       )}
       {selected && (
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ flex: 1, color: dark ? '#e6e0e9' : '#222' }}>
+          <Text style={{ flex: 1, color: theme.text }}>
             {selected.mode === 'copy' ? '复制' : '移动'}
             {selected.kind === 'comic'
               ? `《${selected.item.title || selected.item.comicId}》`
@@ -796,6 +802,28 @@ export function FavoriteShelfView({
       )}
       {headerControls && !keyword.trim() && !multi && !selected && !batch && (
         <ShelfFolderMenu
+          leftHand={leftHand}
+          instant={instant}
+          flat={displayMode !== 'tree'}
+          english={english}
+          order={
+            folders.length > 1
+              ? {
+                  english,
+                  cover,
+                  rows: folders.map(folder => ({
+                    id: folder.syncId,
+                    name: folder.name,
+                    custom: folder.sortOrder != null,
+                    count: contents.get(folder.syncId)?.size ?? 0,
+                  })),
+                  apply: ids => {
+                    store.reorder('favorite', parent, ids, sort === 'da');
+                    setRevision(old => old + 1);
+                  },
+                }
+              : undefined
+          }
           dark={dark}
           onMulti={() => setMulti(true)}
           onCreate={value => {

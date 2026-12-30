@@ -60,3 +60,27 @@ test('批量删除需要确认并提交当前目录中的选择',async()=>{
  expect(remove).toHaveBeenCalledWith({from:null,folderIds:[],comics:[{source:'s',comicId:'id'}]});await act(async()=>{cell.unmount();tree.unmount();});
 });
 test('下载菜单在当前目录创建文件夹并可进入多选',async()=>{const store={children:()=>[],allLinks:()=>[],create:jest.fn()};let tree;await act(async()=>{tree=TestRenderer.create(<DownloadShelfView headerControls store={store} items={[]} path={[{id:'folder',name:'目录'}]} onPath={()=>{}} onOpen={()=>{}} onError={()=>{}} renderComic={()=>null} lastRead={()=>undefined} columns={1} cardWidth={300} detailLayout={false}/>);});await act(async()=>tree.root.findByType('ShelfFolderMenu').props.onCreate('新目录'));expect(store.create).toHaveBeenCalledWith('download','folder','新目录');await act(async()=>tree.root.findByType('ShelfFolderMenu').props.onMulti());expect(tree.root.findAllByType('Text').some(x=>x.props.children==='退出多选')).toBe(true);await act(async()=>tree.unmount());});
+
+test('多选漫画传给 ZIP 导出',async()=>{
+ const item={source:'s',comicId:'id',title:'漫画',updatedAt:'2026-01-01T00:00:00Z',chapters:[]},store={children:()=>[],allLinks:()=>[]},remove=jest.fn(async()=>({saved:1,failed:0,cancelled:false}));let tree,cell;
+ const press=async(label)=>{const node=tree.root.findAllByType('Pressable').find(x=>x.findAllByType('Text').some(t=>t.props.children===label));await act(async()=>node.props.onPress());};
+ await act(async()=>{tree=TestRenderer.create(<DownloadShelfView store={store} items={[item]} path={[]} onPath={()=>{}} onOpen={()=>{}} onError={()=>{}} onExport={remove} renderComic={(comic,onPress)=>React.createElement('Card',{onPress})} lastRead={()=>undefined} columns={1} cardWidth={370} detailLayout/>);});
+ await press('多选');const list=tree.root.findByType('FlatList');await act(async()=>{cell=TestRenderer.create(list.props.renderItem({item:list.props.data[0],index:0}));});await act(async()=>cell.root.findByType('Card').props.onPress());
+ await press('导出 ZIP');expect(remove).toHaveBeenCalledWith([item]);await act(async()=>{cell.unmount();tree.unmount();});});
+
+test('导出所选文件夹包含后代，重复链接只导出一次，忽略已删除的链接', async () => {
+ const items = ['1','2','3'].map(comicId => ({source:'s',comicId,title:comicId,updatedAt:'2026-01-01T00:00:00Z',chapters:[]}));
+ const store = {
+   children:(_,parent)=> parent===null?[{syncId:'p',name:'父'}]:parent==='p'?[{syncId:'q',name:'子'}]:[],
+   allLinks:()=>[['p','1'],['q','1'],['q','2'],['q','3'],['other','3']].map(([folderSyncId,id])=>({typeData:'download',folderSyncId,comicUniqueKey:'s:'+id,deletedAt:id==='3'&&folderSyncId==='q'?1:null,createdAt:1})),
+ };
+ const save=jest.fn(async()=>({saved:2,failed:0,cancelled:false}));
+ let tree;
+ await act(async()=>{tree=TestRenderer.create(<DownloadShelfView displayMode="tree" store={store} items={items} path={[]} onPath={()=>{}} onOpen={()=>{}} onError={e=>{throw Error(e)}} onExport={save} renderComic={()=>null} lastRead={()=>undefined} columns={1} cardWidth={370} detailLayout/>);});
+ for(const label of ['多选','全选','导出 ZIP']){
+   const button=tree.root.findAllByType('Pressable').find(x=>x.findAllByType('Text').some(t=>t.props.children===label));
+   await act(async()=>button.props.onPress());
+ }
+ expect(save).toHaveBeenCalledWith(items.slice(0,2));
+ await act(async()=>tree.unmount());
+});

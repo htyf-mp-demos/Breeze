@@ -62,6 +62,6 @@ test('深色页面将主题传给设置内容',async()=>{
  const open=jest.fn().mockResolvedValue({plugin:{call:jest.fn()},dispose:jest.fn()});let tree;
  mockLoad.mockResolvedValue({sections:[],values:{},actions:[]});
  await act(async()=>{tree=TestRenderer.create(<StandalonePluginSettings id="disabled" name="停用源" dark open={open} onBack={()=>{}} onWebLogin={()=>{}}/>);});
- expect(tree.root.findByType('SafeAreaView').props.style.backgroundColor).toBe('#141218');expect(tree.root.findByType('PluginSettingsView').props.dark).toBe(true);
+ expect(tree.root.findByType('SafeAreaView').props.style.backgroundColor).toBe('#000000');expect(tree.root.findByType('PluginSettingsView').props.dark).toBe(true);
  await act(async()=>tree.unmount());
 });

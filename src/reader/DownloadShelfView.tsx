@@ -1,10 +1,12 @@
+import { useCalm } from '../ui/useCalm';
 import { ShelfEmpty } from './ShelfEmpty';
 import { useShelfDrag } from './shelfDrag';
 import { FolderCovers, FolderTargets, folderContents } from './FolderChoices';
 import type { FolderDisplay } from './shelfDisplay';
 import { ShelfMotion } from './ShelfMotion';
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput } from '../ui/AppText';
+import { FlatList, Pressable, View } from 'react-native';
 import type { OfflineComic } from './offlineLibrary';
 import type { FolderShelfStore } from './folderShelfStore';
 import type { FavoriteShelfSort } from './favoriteShelfQuery';
@@ -37,6 +39,7 @@ export const initialDownloadShelfQuery = (
 export function DownloadShelfView({
   displayMode = 'tree',
   renderFolderCover,
+  leftHand,
   instant,
   onRefresh,
   backAction,
@@ -56,11 +59,15 @@ export function DownloadShelfView({
   queryState,
   onQueryState,
   onDelete,
+  onExport,
+  onExternalImport,
   onImport,
   headerControls = false,
   onBusyChange,
+  english = false,
   dark = false,
 }: {
+  leftHand?: boolean;
   instant?: boolean;
   onRefresh?: () => void;
   backAction?: React.MutableRefObject<(() => void) | null>;
@@ -70,6 +77,7 @@ export function DownloadShelfView({
     width: number,
     height: number,
   ) => React.ReactNode;
+  english?: boolean;
   dark?: boolean;
   store: FolderShelfStore;
   items: OfflineComic[];
@@ -95,8 +103,16 @@ export function DownloadShelfView({
   headerControls?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onDelete?: (selection: DownloadDeleteSelection) => Promise<void>;
+  onExport?: (
+    items: OfflineComic[],
+  ) => Promise<{ saved: number; failed: number; cancelled: boolean }>;
+  onExternalImport?: () => void;
   onImport?: () => void;
 }) {
+  const [exporting, setExporting] = useState(false),
+    [exportResult, setExportResult] = useState('');
+  const exportLock = useRef(false);
+  const theme=useCalm(dark);
   const confirmDialog = useConfirmDialog();
   const [name, setName] = useState(''),
     [localQuery, setLocalQuery] = useState<DownloadShelfQueryState>(
@@ -162,8 +178,7 @@ export function DownloadShelfView({
     folders =
       keyword.trim() || displayMode !== 'tree'
         ? []
-        : store.children('download', parent);
-    if (sort === 'da') folders.reverse();
+        : store.children('download', parent, sort === 'da');
     visible = queryDownloadShelf(
       items,
       links,
@@ -225,6 +240,55 @@ export function DownloadShelfView({
       .map(item => ({ source: item.source, comicId: item.comicId })),
     from: parent,
   });
+  async function exportSelection() {
+    if (!onExport || exportLock.current) return;
+    exportLock.current = true;
+    setExportResult('');
+    setExporting(true);
+    try {
+      const ids = new Set(folderIds);
+      const selected = new Map(
+        visible
+          .filter(item => comicIds.has(identity(item)))
+          .map(item => [identity(item), item]),
+      );
+      for (const id of ids) {
+        for (const folder of store.children('download', id, false))
+          ids.add(folder.syncId);
+        for (const item of contents.get(id)?.values() ?? [])
+          selected.set(identity(item), item);
+      }
+      if (!selected.size) {
+        setExportResult(
+          english ? 'Select downloaded comics' : '请选择已下载的漫画',
+        );
+        return;
+      }
+      const { saved, failed, cancelled } = await onExport([
+        ...selected.values(),
+      ]);
+      setExportResult(
+        english
+          ? 'Exported ' +
+              saved +
+              ', failed ' +
+              failed +
+              (cancelled ? ' (cancelled)' : '')
+          : '已导出 ' +
+              saved +
+              ' 本，失败 ' +
+              failed +
+              ' 本' +
+              (cancelled ? '（已取消）' : ''),
+      );
+      if (!cancelled && !failed) finish();
+    } catch (error) {
+      onError(error instanceof Error ? error.message : String(error));
+    } finally {
+      exportLock.current = false;
+      setExporting(false);
+    }
+  }
   const confirmDelete = (
     current: DownloadDeleteSelection,
     description: string,
@@ -292,12 +356,12 @@ export function DownloadShelfView({
       onPress={onPress}
       style={{
         padding: 10,
-        backgroundColor: '#496c92',
+        backgroundColor: theme.accent,
         borderRadius: 5,
         margin: 3,
       }}
     >
-      <Text style={{ color: '#fff' }}>{label}</Text>
+      <Text style={{ color: theme.accentFg }}>{label}</Text>
     </Pressable>
   );
   const drag = useShelfDrag<(typeof entries)[number]>(
@@ -337,7 +401,7 @@ export function DownloadShelfView({
     };
   });
   if (failure)
-    return <Text style={{ color: dark ? 'white' : '#222' }}>{failure}</Text>;
+    return <Text style={{ color: theme.text }}>{failure}</Text>;
   const list = (
     <FlatList
       ref={drag.list}
@@ -387,7 +451,7 @@ export function DownloadShelfView({
                       borderWidth: 1,
                       borderColor: '#aaa',
                       padding: 8,
-                      color: dark ? '#e6e0e9' : '#222',
+                      color: theme.text,
                     }}
                   />
                   {button('保存', () =>
@@ -548,7 +612,10 @@ export function DownloadShelfView({
   );
   return (
     <View style={{ flex: 1 }}>
-      <View pointerEvents={deleting ? 'none' : 'auto'} style={{ flex: 1 }}>
+      <View
+        pointerEvents={deleting || exporting ? 'none' : 'auto'}
+        style={{ flex: 1 }}
+      >
         {!headerControls && (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <TextInput
@@ -563,7 +630,7 @@ export function DownloadShelfView({
                 borderRadius: 5,
                 flex: 1,
                 padding: 8,
-                color: dark ? '#e6e0e9' : '#222',
+                color: theme.text,
               }}
             />
             {!multi &&
@@ -591,7 +658,7 @@ export function DownloadShelfView({
                 alignItems: 'center',
               }}
             >
-              <Text style={{ fontSize: 24, color: '#2b8cee' }}>‹</Text>
+              <Text style={{ fontSize: 24, color: theme.accent }}>‹</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -603,7 +670,7 @@ export function DownloadShelfView({
               <Text
                 numberOfLines={1}
                 ellipsizeMode="head"
-                style={{ color: dark ? '#f1f5f9' : '#1e293b' }}
+                style={{ color: theme.text }}
               >
                 根目录 / {path.map(p => p.name).join(' / ')}
               </Text>
@@ -636,6 +703,11 @@ export function DownloadShelfView({
                   if (folderIds.size + comicIds.size)
                     setBatch({ selection: selection(), mode: 'move' });
                 })}
+                {onExport &&
+                  button(
+                    english ? 'Export ZIP' : '导出 ZIP',
+                    () => void exportSelection(),
+                  )}
                 {onDelete &&
                   button('删除已选', () => {
                     if (folderIds.size + comicIds.size)
@@ -656,7 +728,7 @@ export function DownloadShelfView({
               alignItems: 'center',
             }}
           >
-            <Text style={{ flexGrow: 1, color: dark ? '#e6e0e9' : '#222' }}>
+            <Text style={{ flexGrow: 1, color: theme.text }}>
               选择目标文件夹
             </Text>
             {button(targets.has(parent) ? '取消此目标' : '选为目标', () =>
@@ -710,7 +782,7 @@ export function DownloadShelfView({
                 borderRadius: 5,
                 flex: 1,
                 padding: 8,
-                color: dark ? '#e6e0e9' : '#222',
+                color: theme.text,
               }}
             />
             {button('新建', () =>
@@ -723,7 +795,7 @@ export function DownloadShelfView({
         )}
         {moving && (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{ flex: 1, color: dark ? '#e6e0e9' : '#222' }}>
+            <Text style={{ flex: 1, color: theme.text }}>
               {moving.mode === 'copy' ? '复制' : '移动'}
               {moving.kind === 'folder'
                 ? `文件夹“${moving.name}”`
@@ -802,7 +874,30 @@ export function DownloadShelfView({
           !batch &&
           !deleting && (
             <ShelfFolderMenu
+              leftHand={leftHand}
+              instant={instant}
+              order={
+                folders.length > 1
+                  ? {
+                      english,
+                      cover,
+                      rows: folders.map(folder => ({
+                        id: folder.syncId,
+                        name: folder.name,
+                        custom: folder.sortOrder != null,
+                        count: contents.get(folder.syncId)?.size ?? 0,
+                      })),
+                      apply: ids => {
+                        store.reorder('download', parent, ids, sort === 'da');
+                        setRevision(old => old + 1);
+                      },
+                    }
+                  : undefined
+              }
               dark={dark}
+              flat={displayMode !== 'tree'}
+              english={english}
+              onExternalImport={onExternalImport}
               onImport={onImport}
               onMulti={() => {
                 setActions(null);
@@ -843,8 +938,18 @@ export function DownloadShelfView({
           />
         )}
       </View>
+      {(exporting || !!exportResult) && (
+        <Pressable onPress={() => setExportResult('')}>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ padding: 12, color: theme.text }}
+          >
+            {exporting ? (english ? 'Exporting…' : '正在导出…') : exportResult}
+          </Text>
+        </Pressable>
+      )}
       {deleting && (
-        <Text style={{ padding: 12, color: dark ? '#e6e0e9' : '#222' }}>
+        <Text style={{ padding: 12, color: theme.text }}>
           正在删除下载…
         </Text>
       )}

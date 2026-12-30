@@ -1,11 +1,11 @@
 import fs from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
+import {mobileTempRoot} from '../tests/mobileTempRoot';
+import {posix as path} from 'node:path';
 import {createComicImportTransactionIO,comicImportJournalKey,pendingComicImports} from '../src/reader/comicImportTransactionAdapter';
 import {commitComicImport,recoverComicImport} from '../src/reader/comicImportTransaction';
 
 test('真实目录替换后提交索引，清理中断可通过持久检查点恢复',async()=>{
- const root=await fs.mkdtemp(path.join(os.tmpdir(),'breeze-import-'));
+ const root=await fs.mkdtemp(path.join(mobileTempRoot(),'breeze-import-'));
  try{
   const identity={source:'s',comicId:'c'},target=path.join(root,'f_1'),token='12345678-1234-1234-1234-123456789abc',incoming=`${target}.import-${token}.incoming`,backup=`${target}.import-${token}.backup`;
   await fs.mkdir(target);await fs.mkdir(incoming);await fs.writeFile(path.join(target,'page'),'old');await fs.writeFile(path.join(incoming,'page'),'new');

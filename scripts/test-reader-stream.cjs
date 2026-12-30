@@ -5,7 +5,7 @@ const {tmpdir}=require('node:os');
 const {join,resolve}=require('node:path');
 const {spawnSync}=require('node:child_process');
 const tests=join(resolve(__dirname,'..'),'tests');
-const names=['autoRead.test.ts','autoReadGate.test.ts','autoReadSettings.test.ts','chapterBoundary.test.ts','chapterCommitGate.test.ts','chapterPrefetch.test.ts','chapterPull.test.ts','chapterStream.test.ts','columnRestoration.test.ts','columnTapOffset.test.ts','gesture.test.mjs','orientationController.test.ts','pageSliderInteraction.test.ts','readHistory.test.ts','readerEventGate.test.ts','readerLayout.test.ts','slots.test.mjs','tapCoordinator.test.ts','zoomGeometry.test.ts'];
+const names=['autoRead.test.ts','autoReadGate.test.ts','autoReadSettings.test.ts','chapterBoundary.test.ts','chapterCommitGate.test.ts','chapterPrefetch.test.ts','chapterPull.test.ts','chapterStream.test.ts','columnViewport.test.ts','columnRestoration.test.ts','columnTapOffset.test.ts','gesture.test.mjs','orientationController.test.ts','pageSliderInteraction.test.ts','readHistory.test.ts','readerHistorySampler.test.ts','readerEventGate.test.ts','readerLayout.test.ts','slots.test.mjs','tapCoordinator.test.ts','zoomGeometry.test.ts'];
 const output=mkdtempSync(join(tmpdir(),'breeze-reader-stream-'));
 try{
  buildSync({entryPoints:names.map(name=>join(tests,name)),bundle:true,platform:'node',format:'cjs',outExtension:{'.js':'.cjs'},outdir:output,logLevel:'warning'});

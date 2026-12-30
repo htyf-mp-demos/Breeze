@@ -1,3 +1,4 @@
+import {resolve} from 'node:path';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -71,7 +72,7 @@ test('插件调用经桥接路由读写其配置', async () => {
   const {sandbox} = mockSandbox();
   const data = new Map<string, string>();
   const storage = {getString: (key: string) => data.get(key), set: (key: string, value: string) => {data.set(key, value);}};
-  const sourceBridge = readFileSync('rust/rquickjs_playground/js/62_bridge.js', 'utf8');
+  const sourceBridge = readFileSync(resolve(process.env.BREEZE_SOURCE || '.', 'rust/rquickjs_playground/js/62_bridge.js'), 'utf8');
   const runtime = new PluginRuntime(sandbox, 'plugin', createPluginConfigRoutes(storage, 'plugin'), ['globalThis.__web = {}', sourceBridge]);
   runtime.load(`module.exports = {async save() { await __web.bridge.call('save_plugin_config', 'token', '\"abc\"'); return JSON.parse(await __web.bridge.call('load_plugin_config', 'token', 'null')).value; }}`);
   assert.equal(await runtime.call('save', []), 'abc');
@@ -83,7 +84,7 @@ test('源 bridge 的同步缓存调用与异步配置调用在同一上下文共
   const {sandbox} = mockSandbox();
   const data = new Map<string, string>();
   const storage = {getString: (key: string) => data.get(key), set: (key: string, value: string) => {data.set(key, value);}};
-  const sourceBridge = readFileSync('rust/rquickjs_playground/js/62_bridge.js', 'utf8');
+  const sourceBridge = readFileSync(resolve(process.env.BREEZE_SOURCE || '.', 'rust/rquickjs_playground/js/62_bridge.js'), 'utf8');
   const sync = new PluginCache().routes('plugin');
   const runtime = new PluginRuntime(sandbox, 'plugin', createPluginConfigRoutes(storage, 'plugin'), ['globalThis.__web = {}', sourceBridge], sync);
   runtime.load(`module.exports = {async run() { __web.bridge.callSync('cache.set', 'x', {a: 1}); const value = await __web.bridge.call('cache.get', 'x'); await __web.bridge.call('save_plugin_config', 'k', '2'); return value; }}`);

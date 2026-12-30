@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {BIKA_PLUGIN_ID, JM_PLUGIN_ID} from '../src/plugin/builtinPlugins';
 import {BUILTIN_BUNDLES} from '../src/plugin/builtinBundles.generated';
 // 快照仅作为插件兼容性测试数据，不包含在应用中。
-const getBuiltinBundle = (id:string) => BUILTIN_BUNDLES[id.replace(/[()]/g,'')] ?? ''; 
+const getBuiltinBundle = (id:string) => {const key=id.replace(/[()]/g,'');return Object.prototype.hasOwnProperty.call(BUILTIN_BUNDLES,key)?BUILTIN_BUNDLES[key]:'';};
 import {openPluginRuntime} from '../src/plugin/openPluginRuntime';
 import {PluginCache} from '../src/plugin/cacheRoutes';
 import type {RuntimeSandbox} from '../src/plugin/pluginRuntime';

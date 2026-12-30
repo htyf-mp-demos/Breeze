@@ -1,6 +1,8 @@
+import { useCalm } from '../ui/useCalm';
 import { normalizeSearchText } from '../plugin/filterSearchHistory';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, View } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { SelectionSheet } from '../ui/SelectionSheet';
 import type { FolderShelfStore } from './folderShelfStore';
@@ -80,7 +82,7 @@ export function FolderTargets({
     [selected, setSelected] = useState<Id[]>([]),
     [creating, setCreating] = useState(false),
     [name, setName] = useState('');
-  const color = dark ? '#f1f5f9' : '#1e293b';
+  const theme=useCalm(dark),color=theme.text;
   const single = mode === 'move' && exclude.length > 0;
   let rows: { id: Id; label: string }[] = [],
     error = '';
@@ -98,7 +100,7 @@ export function FolderTargets({
       onPress={press}
       style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}
     >
-      <Text style={{ color: '#2b8cee', opacity: disabled ? 0.4 : 1 }}>
+      <Text style={{ color: theme.accent, opacity: disabled ? 0.4 : 1 }}>
         {label}
       </Text>
     </Pressable>
@@ -138,10 +140,12 @@ export function FolderTargets({
           placeholder="搜索文件夹"
           placeholderTextColor="#8996a6"
           value={keyword}
-          onChangeText={setKeyword}
+          onChangeText={value => {
+            setKeyword(value);
+            if (value.trim()) setCreating(false);
+          }}
           style={{ flex: 1, color, minHeight: 48 }}
         />
-        {button('新建文件夹', () => setCreating(!creating))}
       </View>
       {creating && (
         <View style={{ flexDirection: 'row' }}>
@@ -161,33 +165,39 @@ export function FolderTargets({
       {rows.map(({ id, label }) => {
         const checked = selected.includes(id);
         return (
-          <Pressable
+          <View
             key={JSON.stringify(id)}
-            accessibilityLabel={label}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked }}
-            onPress={() =>
-              setSelected(
-                checked
-                  ? selected.filter(x => x !== id)
-                  : single
-                    ? [id]
-                    : [...selected, id],
-              )
-            }
-            style={{
-              minHeight: 54,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-            }}
+            style={{ flexDirection: 'row', alignItems: 'center' }}
           >
-            {id && cover(id, 33)}
-            <Text style={{ color, flex: 1 }}>{label}</Text>
-            <Text style={{ fontSize: 20, color: '#2b8cee' }}>
-              {checked ? '✓' : '○'}
-            </Text>
-          </Pressable>
+            <Pressable
+              accessibilityLabel={label}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked }}
+              onPress={() =>
+                setSelected(
+                  checked
+                    ? selected.filter(x => x !== id)
+                    : single
+                      ? [id]
+                      : [...selected, id],
+                )
+              }
+              style={{
+                minHeight: 54,
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+              }}
+            >
+              {id && cover(id, 33)}
+              <Text style={{ color, flex: 1 }}>{label}</Text>
+              <Text style={{ fontSize: 20, color: theme.accent }}>
+                {checked ? '✓' : '○'}
+              </Text>
+            </Pressable>
+            {id === null && button('新建文件夹', () => setCreating(!creating))}
+          </View>
         );
       })}
     </SelectionSheet>
@@ -207,7 +217,7 @@ export function FolderCovers<T extends Item>({
   onCancel: () => void;
   dark: boolean;
 }) {
-  const color = dark ? '#f1f5f9' : '#1e293b';
+  const theme=useCalm(dark),color=theme.text;
   return (
     <SelectionSheet
       visible
@@ -232,7 +242,7 @@ export function FolderCovers<T extends Item>({
         onPress={() => onChoose()}
         style={{ paddingVertical: 16 }}
       >
-        <Text style={{ color: '#2b8cee' }}>自动（使用最新加入的漫画）</Text>
+        <Text style={{ color: theme.accent }}>自动（使用最新加入的漫画）</Text>
       </Pressable>
       {!items?.size && <Text style={{ color }}>该文件夹里还没有漫画</Text>}
       {items &&

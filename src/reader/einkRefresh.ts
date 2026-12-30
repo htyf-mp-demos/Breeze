@@ -1,10 +1,10 @@
 import type {HistoryStorage} from './readHistory';
 export type EinkRefreshMode='none'|'whiteFlash'|'fullFlash';
-export interface EinkSettings {enabled:boolean;detectionHandled:boolean;noScrollBounce:boolean;noLoadingSpinner:boolean;refreshMode:EinkRefreshMode;autoRefreshTurns:number;showRefreshButton:boolean}
-export const defaultEinkSettings:EinkSettings={enabled:false,detectionHandled:false,noScrollBounce:true,noLoadingSpinner:true,refreshMode:'fullFlash',autoRefreshTurns:5,showRefreshButton:true};
+export interface EinkSettings {enabled:boolean;detectionHandled:boolean;noRouteTransition:boolean;noScrollBounce:boolean;noLoadingSpinner:boolean;refreshMode:EinkRefreshMode;autoRefreshTurns:number;showRefreshButton:boolean}
+export const defaultEinkSettings:EinkSettings={enabled:false,detectionHandled:false,noRouteTransition:true,noScrollBounce:true,noLoadingSpinner:true,refreshMode:'fullFlash',autoRefreshTurns:5,showRefreshButton:true};
 const key='reader:einkSettings:v1';
 export function readEinkSettings(storage:HistoryStorage):EinkSettings {
- try {const v=JSON.parse(storage.getString(key)??'{}');if(!v||typeof v!=='object'||Array.isArray(v))return {...defaultEinkSettings};return {enabled:v.enabled===true,detectionHandled:typeof v.detectionHandled==='boolean'?v.detectionHandled:typeof v.enabled==='boolean',noScrollBounce:v.noScrollBounce!==false,noLoadingSpinner:v.noLoadingSpinner!==false,refreshMode:v.refreshMode==='none'||v.refreshMode==='whiteFlash'?v.refreshMode:'fullFlash',autoRefreshTurns:typeof v.autoRefreshTurns==='number'&&Number.isFinite(v.autoRefreshTurns)?Math.max(0,Math.min(50,Math.round(v.autoRefreshTurns))):5,showRefreshButton:v.showRefreshButton!==false};}catch{return {...defaultEinkSettings};}
+ try {const v=JSON.parse(storage.getString(key)??'{}');if(!v||typeof v!=='object'||Array.isArray(v))return {...defaultEinkSettings};return {enabled:v.enabled===true,detectionHandled:typeof v.detectionHandled==='boolean'?v.detectionHandled:typeof v.enabled==='boolean',noRouteTransition:v.noRouteTransition!==false,noScrollBounce:v.noScrollBounce!==false,noLoadingSpinner:v.noLoadingSpinner!==false,refreshMode:v.refreshMode==='none'||v.refreshMode==='whiteFlash'?v.refreshMode:'fullFlash',autoRefreshTurns:typeof v.autoRefreshTurns==='number'&&Number.isFinite(v.autoRefreshTurns)?Math.max(0,Math.min(50,Math.round(v.autoRefreshTurns))):5,showRefreshButton:v.showRefreshButton!==false};}catch{return {...defaultEinkSettings};}
 }
 export function saveEinkSettings(storage:HistoryStorage,value:EinkSettings):void{storage.set(key,JSON.stringify(value));}
 export function einkStages(mode:EinkRefreshMode):readonly ('white'|'black')[]{return mode==='none'?[]:mode==='whiteFlash'?['white']:['white','black','white'];}

@@ -1,5 +1,6 @@
 import React from 'react';
-import {Pressable,Switch,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, Switch, View } from 'react-native';
 import {SelectionSheet} from '../ui/SelectionSheet';
 import type {ShelfSortMode} from './shelfSortSettings';
 

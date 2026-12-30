@@ -1,3 +1,4 @@
+import {resolve} from 'node:path';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -21,7 +22,7 @@ test('源 bridge 经宿主回调、异步任务和定时器返回结果', async 
   const errors = [];
   const binding = new BridgeBindings(port, 'plugin', tasks, error => errors.push(error));
   binding.install();
-  const script = await readFile(new URL('../../../../github/Breeze/rust/rquickjs_playground/js/62_bridge.js', import.meta.url), 'utf8');
+  const script = await readFile(resolve(process.env.BREEZE_SOURCE || '.', 'rust/rquickjs_playground/js/62_bridge.js'), 'utf8');
   port.evalCode('plugin', script, 'source-bridge.js');
   assert.equal(await port.context.__web.bridge.call('echo', '内容'), '内容');
   assert.deepEqual(errors, []);

@@ -24,8 +24,11 @@ export const offlineLibrary=new OfflineLibrary(breezeStorage,(record,expected)=>
 export const downloadJournal=new DownloadJournal(breezeStorage);
 
 // 规范下载路径以图源和漫画为前缀；同一本漫画可能共享文件，必须串行。
+import {swapKey} from '../storage/downloadSwap';
+export const offlineIdle=()=>offlineQueues.size===0;
 const offlineQueues=new Map<string,Promise<void>>();
 export function serialOffline<T>(source:string,comicId:string,task:()=>Promise<T>):Promise<T>{
+  if(breezeStorage.getString(swapKey))return Promise.reject(Error('正在恢复下载文件'));
   const key=JSON.stringify([source.trim(),comicId.trim()]);
   const previous=offlineQueues.get(key)??Promise.resolve(),result=previous.then(task);
   const tail=result.then(()=>undefined,()=>undefined);offlineQueues.set(key,tail);

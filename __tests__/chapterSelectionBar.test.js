@@ -10,5 +10,10 @@ test('悬浮栏根据选择数和状态提供可访问操作',async()=>{
  await act(async()=>{tree=TestRenderer.create(<ChapterSelectionBar {...props}/>);});const button=label=>tree.root.findAllByType('Pressable').find(node=>node.props.accessibilityLabel===label);
  expect(tree.root.findByType('AnimatedView').props.pointerEvents).toBe('box-none');expect(tree.root.findByType('AnimatedView').props.style.bottom).toBe(42);expect(button('下载已选').props.disabled).toBe(true);expect(button('删除已选下载').props.disabled).toBe(false);
  await act(async()=>button('全选').props.onPress());await act(async()=>button('删除已选下载').props.onPress());expect(onToggleAll).toHaveBeenCalledTimes(1);expect(onDelete).toHaveBeenCalledTimes(1);
+ expect(button('取消下载')).toBeUndefined();
+ const cancelTasks=jest.fn();
+ await act(async()=>tree.update(<ChapterSelectionBar {...props} onCancelDownloads={cancelTasks}/>));
+ await act(async()=>button('取消下载').props.onPress());
+ expect(cancelTasks).toHaveBeenCalledTimes(1);
  await act(async()=>tree.update(<ChapterSelectionBar {...props} visible={false} count={3}/>));expect(tree.root.findByType('AnimatedView').props.pointerEvents).toBe('none');expect(button('取消全选')).toBeTruthy();await act(async()=>tree.unmount());
 });

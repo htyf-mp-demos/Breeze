@@ -1,5 +1,6 @@
 import React from 'react';
-import {ActivityIndicator,Pressable,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 /** 首次请求状态占满结果区；没有到末页的空列表仍允许继续翻页。 */
 export function SearchResultEmpty({pending,failed,error,hasReachedMax,onRetry,dark=false}:{dark?:boolean;pending:boolean;failed:boolean;error:string;hasReachedMax:boolean;onRetry:()=>void}){

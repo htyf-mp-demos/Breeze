@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
+import {mobileTempRoot} from '../tests/mobileTempRoot';
+import {posix as path} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {stageComicImport} from '../src/reader/comicImportStage';
 import {planComicImportWrites} from '../src/reader/comicImportWritePlan';
@@ -10,7 +10,7 @@ import {knownJmSource} from '../src/reader/imageRevision';
 import {OfflineLibrary,offlineChapterSnapshot} from '../src/reader/offlineLibrary';
 import {htyfComicDownloadDirectories,htyfDownloadAssetCandidates} from '../src/reader/htyfAssetPaths';
 
-const fixtures=path.join(__dirname,'../tests/fixtures/comic-export');
+const fixtures=path.join(__dirname.split('\\').join('/'),'../tests/fixtures/comic-export');
 async function listFiles(root,relative=''){
  const result=[];
  for(const item of await fs.readdir(path.join(root,relative),{withFileTypes:true})){
@@ -20,10 +20,10 @@ async function listFiles(root,relative=''){
  return result;
 }
 async function importFixture(name){
- const root=await fs.mkdtemp(path.join(os.tmpdir(),'breeze-export-zip-')),stageDir=path.join(root,'stage');
+ const root=await fs.mkdtemp(path.join(mobileTempRoot(),'breeze-export-zip-')),stageDir=path.join(root,'stage');
  const stage=await stageComicImport(path.join(fixtures,`${name}.zip`),{
   createTempDirectory:async()=>{await fs.mkdir(stageDir);return stageDir;},
-  extract:async(zip,dir)=>{execFileSync('unzip',['-qq',zip,'-d',dir]);},listFiles,
+  extract:async(zip,dir)=>{if(process.platform==='win32')execFileSync('tar.exe',['-xf',zip,'-C',dir]);else execFileSync('unzip',['-qq',zip,'-d',dir]);},listFiles,
   readText:file=>fs.readFile(file,'utf8'),removeTempDirectory:dir=>fs.rm(dir,{recursive:true}),
  });
  const data=new Map(),storage={getString:key=>data.get(key),set:(key,value)=>data.set(key,value)},jm=knownJmSource(storage,stage.plan.source);

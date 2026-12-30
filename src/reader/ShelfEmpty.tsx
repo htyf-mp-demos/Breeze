@@ -1,5 +1,7 @@
+import { useCalm } from '../ui/useCalm';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 /** BookshelfEmptyView 的刷新按钮和下拉手势调用同一数据源。 */
@@ -10,8 +12,7 @@ export function ShelfEmpty({
   dark: boolean;
   onRefresh?: () => void;
 }) {
-  const color = dark ? '#f1f5f9' : '#1e293b',
-    surface = dark ? '#1b202e' : '#fff';
+  const {text:color,surface}=useCalm(dark);
   return (
     <View
       style={{

@@ -6,10 +6,11 @@ settings:
 
 overrides:
   '@react-native/eslint-config>eslint-plugin-ft-flow': 3.0.11
+  '@htyf-mp/js-sdk>@react-native-async-storage/async-storage': '-'
 
 patchedDependencies:
   '@htyf-mp/cli@0.7.20':
-    hash: 404987e76079b3c0a16e60d82186a12066d0f5f3adf191ae9c40bfafc569d95a
+    hash: d6a86a9277550d274e4c95cd79a07f93bff00d5b8b82838a81295123749255e1
     path: patches/@htyf-mp__cli@0.7.20.patch
   react-native-reanimated@4.8.1:
     hash: ea39b4cc860c88cc471b601b2bcd9ee75a340e829d9a49dec1fe87cd2d06adfc
@@ -33,16 +34,13 @@ importers:
         version: 1.0.14(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       '@htyf-mp/cli':
         specifier: 0.7.20
-        version: 0.7.20(patch_hash=404987e76079b3c0a16e60d82186a12066d0f5f3adf191ae9c40bfafc569d95a)(a3f3d0cfa6013d050c919d3227fdcdbd)
+        version: 0.7.20(patch_hash=d6a86a9277550d274e4c95cd79a07f93bff00d5b8b82838a81295123749255e1)(a3f3d0cfa6013d050c919d3227fdcdbd)
       '@htyf-mp/js-sdk':
         specifier: 0.2.28
-        version: 0.2.28(172491b094e7c3ae11f86fa2c5055399)
+        version: 0.2.28(6cdc1e828e789d840dec22bcdbb8fe7f)
       '@htyf-mp/rn-sdk':
         specifier: 0.0.3
         version: 0.0.3(f3c5602931f98a95a6635aea2116300b)
-      '@react-native-async-storage/async-storage':
-        specifier: 3.1.1
-        version: 3.1.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       '@react-native-camera-roll/camera-roll':
         specifier: 7.10.2
         version: 7.10.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1))
@@ -1554,7 +1552,6 @@ packages:
     resolution: {integrity: sha512-7EFmJ5y5nVN2JleTKnr9GnfwTh6gGr+WbHVUrqtkbv581YavGqhI0wlWfPoO4ucu6GqLhnIDN060i7XiIxwKEA==}
     peerDependencies:
       '@fingerprintjs/fingerprintjs': '*'
-      '@react-native-async-storage/async-storage': '*'
       axios: '*'
       dayjs: '*'
       delay: '*'
@@ -2495,12 +2492,6 @@ packages:
   '@pnpm/npm-conf@3.0.3':
     resolution: {integrity: sha512-//0sR/cow/s4ICQaYoAobOl4aU8cjU6x/V24V7XkKotb9+O+3zySIYp146vpaobYHnxa4pZX8NkV54Z5AwbDKA==}
     engines: {node: '>=12'}
-
-  '@react-native-async-storage/async-storage@3.1.1':
-    resolution: {integrity: sha512-z+PnLz1n6ECKhgoHZHkfc+dijXZEyZnNFSajbtE0NEbsJhmX8x9GlOeiMQIKX2E4DUqPSgfIh4FYBv1M49KgPQ==}
-    peerDependencies:
-      react: '*'
-      react-native: '*'
 
   '@react-native-camera-roll/camera-roll@7.10.2':
     resolution: {integrity: sha512-XgJQJDFUycmqSX+MH7vTcRigQwEIQNLIu1GvOngCZRwlSV2mF61UzeruSmmHwkBcGnHZFXkKg9fil0FQVfyglw==}
@@ -4985,9 +4976,6 @@ packages:
   iconv-lite@0.7.3:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
     engines: {node: '>=0.10.0'}
-
-  idb@8.0.3:
-    resolution: {integrity: sha512-LtwtVyVYO5BqRvcsKuB2iUMnHwPVByPCXFXOpuU96IZPPoPN6xjOGxZQ74pgSVVLQWtUOYgyeL4GE98BY5D3wg==}
 
   ieee754@1.2.1:
     resolution: {integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==}
@@ -10155,7 +10143,7 @@ snapshots:
     dependencies:
       '@hapi/hoek': 9.3.0
 
-  '@htyf-mp/cli@0.7.20(patch_hash=404987e76079b3c0a16e60d82186a12066d0f5f3adf191ae9c40bfafc569d95a)(a3f3d0cfa6013d050c919d3227fdcdbd)':
+  '@htyf-mp/cli@0.7.20(patch_hash=d6a86a9277550d274e4c95cd79a07f93bff00d5b8b82838a81295123749255e1)(a3f3d0cfa6013d050c919d3227fdcdbd)':
     dependencies:
       '@babel/core': 7.29.0
       '@babel/plugin-proposal-decorators': 7.29.0(@babel/core@7.29.0)
@@ -10219,9 +10207,8 @@ snapshots:
       - webpack-bundle-analyzer
       - webpack-dev-server
 
-  '@htyf-mp/js-sdk@0.2.28(172491b094e7c3ae11f86fa2c5055399)':
+  '@htyf-mp/js-sdk@0.2.28(6cdc1e828e789d840dec22bcdbb8fe7f)':
     dependencies:
-      '@react-native-async-storage/async-storage': 3.1.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1)
       react-native-image-viewing: 0.2.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
@@ -11373,12 +11360,6 @@ snapshots:
       '@pnpm/config.env-replace': 1.1.0
       '@pnpm/network.ca-file': 1.0.2
       config-chain: 1.1.13
-
-  '@react-native-async-storage/async-storage@3.1.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      idb: 8.0.3
-      react: 19.3.1
-      react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1)
 
   '@react-native-camera-roll/camera-roll@7.10.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1))':
     dependencies:
@@ -14330,8 +14311,6 @@ snapshots:
   iconv-lite@0.7.3:
     dependencies:
       safer-buffer: 2.1.2
-
-  idb@8.0.3: {}
 
   ieee754@1.2.1: {}
 

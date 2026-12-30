@@ -1,7 +1,17 @@
 diff --git a/src/HtyfImportsPlugin.mjs b/src/HtyfImportsPlugin.mjs
 --- a/src/HtyfImportsPlugin.mjs
 +++ b/src/HtyfImportsPlugin.mjs
-@@ -215,8 +215,15 @@
+@@ -52,7 +52,8 @@ function extractPackageInfo(moduleContext) {
+     return null;
+   }
+ 
+-  const match = moduleContext.match(PNPM_PACKAGE_REGEX);
++  // Webpack uses native path separators on Windows.
++  const match = moduleContext.split(path.sep).join('/').match(PNPM_PACKAGE_REGEX);
+   if (!match?.[1]) {
+     return null;
+   }
+@@ -215,8 +216,15 @@ export class HtyfModulesPlugin {
    apply(compiler) {
      const config = this.config;
  
@@ -19,7 +29,7 @@ diff --git a/src/HtyfImportsPlugin.mjs b/src/HtyfImportsPlugin.mjs
        try {
          const { dependencies, nativeModules } = this.collectDependencyInfo(compilation);
  
-@@ -273,7 +280,7 @@
+@@ -273,7 +281,7 @@ export class HtyfModulesPlugin {
  
      // 代码签名包装（如果启用）
      if (config.codeSigning) {
@@ -28,7 +38,7 @@ diff --git a/src/HtyfImportsPlugin.mjs b/src/HtyfImportsPlugin.mjs
          try {
            // 遍历所有编译过的资源文件
            for (const filename of Object.keys(compilation.assets)) {
-@@ -288,10 +295,7 @@
+@@ -288,10 +296,7 @@ export class HtyfModulesPlugin {
              `;
  
              // 更新文件内容
@@ -40,7 +50,7 @@ diff --git a/src/HtyfImportsPlugin.mjs b/src/HtyfImportsPlugin.mjs
            }
            callback();
          } catch (error) {
-@@ -434,10 +438,7 @@
+@@ -434,10 +439,7 @@ export class HtyfModulesPlugin {
        }
  
        const replacedSource = source.replace(DEPENDENCY_PLACEHOLDER_REGEX, stringLiteral);
@@ -48,17 +58,36 @@ diff --git a/src/HtyfImportsPlugin.mjs b/src/HtyfImportsPlugin.mjs
 -        source: () => replacedSource,
 -        size: () => replacedSource.length,
 -      };
--    }
--  }
--}
 +      compilation.updateAsset(filename, new compilation.compiler.webpack.sources.RawSource(replacedSource));
-+    }
-+  }
-+}
+     }
+   }
+ }
 diff --git a/src/build.mjs b/src/build.mjs
 --- a/src/build.mjs
 +++ b/src/build.mjs
-@@ -344,7 +344,7 @@
+@@ -171,16 +171,18 @@ export async function handleZip(inputPath, outputPath) {
+ 
+   try {
+     // 添加目录到 ZIP，过滤 .map 文件（源码映射文件，不需要打包）
+-    await admzip.addLocalFolderPromise(inputPath, {
+-      filter: (filename) => {
++    // Use the synchronous directory walker to include Windows paths.
++    admzip.addLocalFolder(inputPath, '', (filename) => {
+         if (filename.endsWith('.map')) {
+           Logger.debug(t`过滤文件: ${filename}`);
+           return false;
+         }
+         Logger.debug(t`添加文件: ${filename}`);
+         return true;
+-      }
+     });
++    if (!admzip.getEntries().some(entry => !entry.isDirectory)) {
++      throw new Error('Empty application archive');
++    }
+ 
+     // 写入 ZIP 文件
+     await admzip.writeZipPromise(zipPath);
+@@ -344,7 +346,7 @@ export async function mpBuildShell(newAppInfo, isGodot = false, buildOptions = {
        Logger.info(t('使用 React Native 构建小程序包...'));
        
        // 计算 react-native CLI 路径
@@ -67,7 +96,7 @@ diff --git a/src/build.mjs b/src/build.mjs
        const entryFile = newAppInfo.entry
          ? path.resolve(PROJECT_ROOT, newAppInfo.entry)
          : rootIndexPath;
-@@ -356,7 +356,7 @@
+@@ -356,7 +358,7 @@ export async function mpBuildShell(newAppInfo, isGodot = false, buildOptions = {
        await fse.ensureDir(assetsDest);
        
        const command = [
@@ -76,10 +105,34 @@ diff --git a/src/build.mjs b/src/build.mjs
          'cross-env',
          `APP_ROOT_INDEX_PATH=${rootIndexPath}`,
          `APP_EXPOSES_OPTIONS=${encodeURI(JSON.stringify(mpOptions))}`,
+@@ -376,7 +378,9 @@ export async function mpBuildShell(newAppInfo, isGodot = false, buildOptions = {
+       console.log('command', command);
+       await CommandExecutor.execute(command, {
+         description: t('构建小程序包'),
+-        timeout: 120000,  // 2 分钟超时
++        // A timed-out process may keep writing to the same output directory.
++        timeout: 1800000,
++        retryCount: 1,
+         showCommand: false
+       });
+     } else if (isGodot) {
+@@ -433,6 +437,12 @@ export async function mpBuildShell(newAppInfo, isGodot = false, buildOptions = {
+     }
+ 
+     // ========== 打包最终产物 ==========
++    if (appType === 'app' && !isGodot && !isCocos) {
++      const report = await fse.readJson(path.join(outputPath, '../manifest.json'));
++      if (!Object.keys(report.packages || {}).length) throw new Error('Empty native dependency report');
++      const bundle = path.join(outputPath, mpOptions.filename);
++      if (!(await fse.stat(bundle)).size) throw new Error('Empty app bundle');
++    }
+     // 将 app.json 复制到输出目录
+     await fse.ensureDir(outputPath);
+     await fse.copy(appJsonPath, path.join(outputPath, 'app.json'));
 diff --git a/src/taro.mjs b/src/taro.mjs
 --- a/src/taro.mjs
 +++ b/src/taro.mjs
-@@ -42,8 +42,8 @@
+@@ -42,8 +42,8 @@ export function taroChoices(scripts) {
  async function executeScript(script, platform) {
    const { execa } = await import('execa');
    const args = ['run', script];

@@ -4,6 +4,8 @@ import {createPluginConfigRoutes, type StringStorage} from './configRoutes';
 import {HTTP_BOOTSTRAP, HTTP_ROUTE, createHttpRoute} from './httpBridge';
 import {createAsyncCryptoRoutes} from './asyncCryptoRoutes';
 import {CRYPTO_BOOTSTRAP, createCryptoRoutes, type CryptoBackend} from './cryptoBridge';
+import {BREEZE_XML} from './breezeXmlRuntime';
+import {BREEZE_REGEX} from './breezeRegexRuntime';
 import {SOURCE_POLYFILLS} from './sourcePolyfills.generated';
 import {FFLATE_RUNTIME} from './fflateRuntime.generated';
 import {PluginInvocationError} from './bundleDispatcher';
@@ -40,7 +42,7 @@ export async function openPluginRuntime(options: {
   if (options.crypto) for (const [name, route] of createAsyncCryptoRoutes(options.crypto)) routes.set(name, route);
   const syncRoutes = new Map(options.cache.routes(options.pluginId));
   if (options.crypto) for (const [name, route] of createCryptoRoutes(options.crypto)) syncRoutes.set(name, route);
-  const polyfills = options.crypto ? [FFLATE_RUNTIME, HTTP_BOOTSTRAP, CRYPTO_BOOTSTRAP, ...SOURCE_POLYFILLS] : [FFLATE_RUNTIME, HTTP_BOOTSTRAP, ...SOURCE_POLYFILLS];
+  const polyfills = [BREEZE_XML, BREEZE_REGEX, FFLATE_RUNTIME, HTTP_BOOTSTRAP, ...(options.crypto ? [CRYPTO_BOOTSTRAP] : []), ...SOURCE_POLYFILLS];
   const runtime = new PluginRuntime(options.sandbox, options.pluginId, routes, polyfills, syncRoutes);
   const onAbort=()=>runtime.dispose();
   options.signal?.addEventListener('abort',onAbort,{once:true});

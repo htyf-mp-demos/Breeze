@@ -2,7 +2,7 @@ import {installPluginFromUrl, type InstalledPlugin, type PluginRegistry} from '.
 import {normalizePluginId} from './unifiedComicPlugin';
 import {withNetworkTimeout} from './networkTimeout';
 
-export interface CloudPlugin {repo:string;id:string;name:string;description:string;version:string;npmName:string;updateUrl:string}
+export interface CloudPlugin {repo:string;iconUrl?:string;home?:string;githubRepository?:string;id:string;name:string;description:string;version:string;npmName:string;updateUrl:string}
 const direct='https://raw.githubusercontent.com/deretame/Breeze-plugin-list/main/plugins_data.json';
 const api='https://api.windy-78.site/plugin-list';
 const versionUrl='https://breeze-version.s3.bitiful.net/plugin-list-version.json';
@@ -12,9 +12,29 @@ const proxies=['https://v4.gh-proxy.org/','https://gh-proxy.org/','https://v6.gh
 const record=(value:unknown):Record<string,unknown>=>value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
 const str=(value:unknown)=>value==null?'':String(value).trim();
 
+function metadata(m:Record<string,unknown>) {
+ const iconUrl=str(m.iconUrl),home=str(m.home),githubRepository=str(m['breeze-plugin-github-repository']);
+ return {...(iconUrl&&{iconUrl}),...(home&&{home}),...(githubRepository&&{githubRepository})};
+}
+export function cloudAuthor(repo:string){
+ const parts=repo.trim().split('/');
+ const owner=parts[0]?.trim()||'';
+ return parts.length===2&&/^[\w.-]+$/.test(owner)?owner:'';
+}
+export function webLink(value?:string) {
+ if(!value||!/^https?:\/\//i.test(value))return '';
+ try{return new URL(value).hostname?value:'';}catch{return '';}
+}
+export function cloudRepository(item:CloudPlugin){
+ return webLink(item.githubRepository)||(/^[\w.-]+\/[\w.-]+$/.test(item.repo)?'https://github.com/'+item.repo:'');
+}
+export function filterCloudPlugins(items:CloudPlugin[],query:string) {
+ const key=query.trim().toLowerCase();
+ return !key?items:items.filter(item=>[item.name,cloudAuthor(item.repo),item.repo].some(value=>value.toLowerCase().includes(key)));
+}
 export function parseCloudCatalog(value:unknown):CloudPlugin[] {
  if(!Array.isArray(value))throw new Error('云图源列表格式错误');
- return value.flatMap(raw=>{const item=record(raw),m=record(item.manifest),id=normalizePluginId(str(m.uuid));if(!id)return [];return [{repo:str(item.repo),id,name:str(m.name)||str(item.repo)||id,description:str(m.describe),version:str(m.version),npmName:str(m.npmName),updateUrl:str(m.updateUrl)}];});
+ return value.flatMap(raw=>{const item=record(raw),m=record(item.manifest),id=normalizePluginId(str(m.uuid));if(!id)return [];return [{repo:str(item.repo),id,name:str(m.name)||str(item.repo)||id,description:str(m.describe),version:str(m.version),npmName:str(m.npmName),updateUrl:str(m.updateUrl),...metadata(m)}];});
 }
 async function fetchJson(url:string,fetchImpl:typeof fetch,timeoutMs=15000):Promise<unknown>{
  return withNetworkTimeout(async signal=>{const response=await fetchImpl(url,{headers:{Accept:'application/json'},signal});if(!response.ok)throw new Error(`HTTP ${response.status}`);return response.json();},timeoutMs);

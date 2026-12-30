@@ -8,7 +8,7 @@ const target = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = process.argv[2];
 if (!source) throw new Error('用法: node scripts/generate-runtime-polyfills.mjs <Breeze 源目录>');
 const sourceDir = path.join(path.resolve(source), 'rust/rquickjs_playground/js');
-const names = ['04_runtime_base_polyfills.js', '00_bootstrap.js', '05_structured_clone.js', '06_url.js', '07_intl.js', '10_headers.js', '20_abort.js', '30_fetch.js', '60_native.js', '62_bridge.js', '63_stack_hook.js', '65_console.js', '70_temporal.js'];
+const names = ['04_runtime_base_polyfills.js', '00_bootstrap.js', '05_structured_clone.js', '06_url.js', '06b_url_rust_patch.js', '07_intl.js', '10_headers.js', '20_abort.js', '30_fetch.js', '35_fronting.js', '60_native.js', '62_bridge.js', '63_stack_hook.js', '65_console.js', '70_temporal.js'];
 const manifest = {};
 const scripts = [];
 for (const name of names) {

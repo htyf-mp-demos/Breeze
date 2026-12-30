@@ -87,15 +87,40 @@ export class FolderShelfStore {
         let name=child.name,suffix=1;
         const key=()=>`${parent??''}|${name}|${type}`;
         while(data.folders.some(f=>f.uniqueKey===key()))name=child.name+' ('+(++suffix)+')';
-        Object.assign(child,{name,uniqueKey:key(),parentSyncId:parent,updatedAt:now,versionVectorJson:this.bump(child.versionVectorJson)});
+        Object.assign(child,{name,uniqueKey:key(),sortOrder:null,parentSyncId:parent,updatedAt:now,versionVectorJson:this.bump(child.versionVectorJson)});
       }
       retire(folder);
     }
     this.write(data);
   }
-  children(type:ShelfType,parentId:string|null=null):SyncFolder[] {
-    const data=this.read();this.parent(data,type,parentId);
-    return data.folders.filter(item=>item.typeData===type&&item.parentSyncId===parentId&&item.deletedAt===null).sort((a,b)=>b.createdAt-a.createdAt);
+  private siblings(data:ShelfData,type:ShelfType,parentId:string|null,ascending:boolean){
+    this.parent(data,type,parentId);
+    return data.folders.filter(item=>item.typeData===type&&item.parentSyncId===parentId&&item.deletedAt===null)
+      .sort((a,b)=>((a.sortOrder??Infinity)-(b.sortOrder??Infinity))||(ascending?a.createdAt-b.createdAt:b.createdAt-a.createdAt));
+  }
+  reorder(type:ShelfType,parentId:string|null,ids:readonly string[]|null,ascending=false){
+    const data=this.read(),folders=this.siblings(data,type,parentId,ascending);
+    const remaining=new Map(folders.map(folder=>[folder.syncId,folder]));
+    const ordered:SyncFolder[]=[];
+    for(const id of ids??[]){
+      const folder=remaining.get(id);
+      if(folder){ordered.push(folder);remaining.delete(id);}
+    }
+    ordered.push(...remaining.values());
+    let changed=false;
+    const now=this.time();
+    ordered.forEach((folder,index)=>{
+      const order=ids===null?null:index;
+      if((folder.sortOrder??null)===order)return;
+      folder.sortOrder=order;
+      folder.updatedAt=now;
+      folder.versionVectorJson=this.bump(folder.versionVectorJson);
+      changed=true;
+    });
+    if(changed)this.write(data);
+  }
+  children(type:ShelfType,parentId:string|null=null,ascending=false):SyncFolder[] {
+    return this.siblings(this.read(),type,parentId,ascending);
   }
   links(type:ShelfType,parentId:string|null=null):SyncLink[] {
     const data=this.read();this.parent(data,type,parentId);
@@ -152,6 +177,7 @@ export class FolderShelfStore {
     const uniqueKey=`${targetId??''}|${folder.name}|${type}`,duplicate=data.folders.find(item=>item.uniqueKey===uniqueKey&&item.syncId!==id);
     if(duplicate?.deletedAt===null)throw new Error('目标文件夹名称已存在');
     if(duplicate)data.folders=data.folders.filter(item=>item!==duplicate);
+    if(folder.parentSyncId!==targetId)folder.sortOrder=null;
     folder.parentSyncId=targetId;folder.uniqueKey=uniqueKey;folder.updatedAt=this.time();folder.versionVectorJson=this.bump(folder.versionVectorJson);this.write(data);
   }
   /** 递归复制活动目录及链接，新目录拥有独立同步 ID。 */
@@ -165,7 +191,7 @@ export class FolderShelfStore {
       let name=item.name,suffix=1,uniqueKey=`${parentId??''}|${name}|${type}`;
       while(data.folders.some(folder=>folder.uniqueKey===uniqueKey)){name=`${item.name} (${++suffix})`;uniqueKey=`${parentId??''}|${name}|${type}`;}
       const syncId=this.newSyncId();if(!syncId||data.folders.some(folder=>folder.syncId===syncId))throw new Error('文件夹同步 ID 无效');
-      const folder:SyncFolder={syncId,parentSyncId:parentId,uniqueKey,name,typeData:type,versionVectorJson:JSON.stringify({[this.deviceId]:1}),deletedAt:null,createdAt:now,updatedAt:now};data.folders.push(folder);
+      const folder:SyncFolder={syncId,parentSyncId:parentId,sortOrder:parentId===targetId?null:item.sortOrder,uniqueKey,name,typeData:type,versionVectorJson:JSON.stringify({[this.deviceId]:1}),deletedAt:null,createdAt:now,updatedAt:now};data.folders.push(folder);
       for(const link of originalLinks.filter(link=>link.typeData===type&&link.folderSyncId===item.syncId&&link.deletedAt===null))data.links.push({uniqueKey:`${link.comicUniqueKey}|${syncId}|${type}`,comicUniqueKey:link.comicUniqueKey,folderSyncId:syncId,typeData:type,versionVectorJson:JSON.stringify({[this.deviceId]:1}),deletedAt:null,createdAt:now,updatedAt:now});
       for(const child of originalFolders.filter(child=>child.typeData===type&&child.parentSyncId===item.syncId&&child.deletedAt===null))copy(child,syncId);
       return folder;
@@ -271,7 +297,7 @@ export class FolderShelfStore {
     const changes:BatchChange[]=plan.orphanComics.flatMap(item=>{const recordKey=`reader-download:v1:${JSON.stringify([item.source.trim(),item.comicId])}`,raw=this.storage.getString(recordKey);if(!raw)throw new Error('下载记录已变化');return [{key:recordKey,expected:raw,value:''},downloadCleanupChange(this.storage,item),comicImportGuardChange(this.storage,item)];});
     return {orphanComics:plan.orphanComics,commit:()=>this.commitChanges(data,expected,changes)};
   }
-  private favoriteTombstones(uniqueKeys:Set<string>,now:number):BatchChange[] {
+  private favoriteTombstones(uniqueKeys:Set<string>,now:number,source?:string):BatchChange[] {
     if(!uniqueKeys.size)return [];
     if(!this.storage.getAllKeys)throw new Error('无法列举收藏');
     const changes:BatchChange[]=[];
@@ -282,6 +308,7 @@ export class FolderShelfStore {
       if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('收藏记录损坏');
       const record=value as Record<string,unknown>;
       if(typeof record.source!=='string'||typeof record.comicId!=='string')throw new Error('收藏记录身份损坏');
+      if(source!==undefined&&record.source!==source)continue;
       if(uniqueKeys.has(`${record.source.trim()}:${record.comicId}`)&&record.deleted!==true)changes.push({key:storageKey,expected:raw,value:JSON.stringify({...record,deleted:true,updatedAt:new Date(now).toISOString()})});
     }
     return changes;
@@ -307,6 +334,14 @@ export class FolderShelfStore {
     return wasNew;
   }
   /** 取消收藏时同时清理全部活动链接与收藏本体。 */
+  /** Source deletion shares one folder snapshot and one sync batch across all affected links. */
+  removeSourceFavorites(source:string,comicIds:readonly string[]):void {
+    const ids=new Set(comicIds.map(comicId=>source+':'+comicId));
+    if(!ids.size)return;
+    const expected=this.storage.getString(key)??null,data=this.read(),now=this.time();
+    for(const link of data.links)if(link.typeData==='favorite'&&ids.has(link.comicUniqueKey)&&link.deletedAt===null)Object.assign(link,{deletedAt:now,updatedAt:now,versionVectorJson:this.bump(link.versionVectorJson)});
+    this.commitChanges(data,expected,this.favoriteTombstones(ids,now,source));
+  }
   removeFavorite(source:string,comicId:string):void {
     const uniqueKey=`${source.trim()}:${comicId}`,expected=this.storage.getString(key)??null,data=this.read(),now=this.time();
     for(const link of data.links)if(link.typeData==='favorite'&&link.comicUniqueKey===uniqueKey&&link.deletedAt===null)Object.assign(link,{deletedAt:now,updatedAt:now,versionVectorJson:this.bump(link.versionVectorJson)});

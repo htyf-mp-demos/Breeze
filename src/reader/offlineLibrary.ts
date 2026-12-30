@@ -1,3 +1,6 @@
+import {assertNoPendingDownloadCleanup} from './downloadDeleteJournal';
+import {applyComicEdit,type ComicEdit} from './comicEdit';
+import {readerActivity} from './readerActivity';
 import type {HistoryStorage} from './readHistory';
 import type {OnlineChapter} from './chapterAdapter';
 import type {ReadPage, ReadSnapshot} from './readSnapshot';
@@ -28,7 +31,7 @@ export function readOfflineComicMetadata(value:unknown):OfflineComicMetadata|und
 /** 逐章校验存储数据；允许旧记录缺少非必要字段，不让一条损坏记录遮住其他下载。 */
 export function readOfflineChapter(value:unknown):OfflineChapter|null {
   const item=object(value),chapter=object(item?.chapter),snapshot=object(item?.snapshot);
-  if(!item||!chapter||!snapshot||typeof chapter.id!=='string'||!chapter.id.trim()||typeof chapter.name!=='string'||typeof chapter.order!=='number'||!Number.isFinite(chapter.order)||typeof snapshot.epId!=='string'||!snapshot.epId.trim()||!Array.isArray(snapshot.docs)||!snapshot.docs.length)return null;
+  if(!item||!chapter||!snapshot||typeof chapter.id!=='string'||!chapter.id.trim()||typeof chapter.name!=='string'||typeof chapter.order!=='number'||!Number.isFinite(chapter.order)||typeof snapshot.epId!=='string'||!snapshot.epId.trim()||!Array.isArray(snapshot.docs)||(!snapshot.docs.length&&object(chapter.extern)?.breezeEmpty!==true))return null;
   const pages:ReadPage[]=[];
   for(const raw of snapshot.docs){const page=object(raw),extern=object(page?.extern)??{};if(!page||typeof page.path!=='string'||(!page.path.trim()&&extern.downloadSkipped!==true))return null;pages.push({id:typeof page.id==='string'?page.id:'',path:page.path,originalName:typeof page.originalName==='string'?page.originalName:'',fileServer:typeof page.fileServer==='string'?page.fileServer:'',storageChapterId:typeof page.storageChapterId==='string'?page.storageChapterId:'',extern});}
   return {chapter:{id:chapter.id,name:chapter.name,order:chapter.order,groupTitle:typeof chapter.groupTitle==='string'?chapter.groupTitle:'',requestId:typeof chapter.requestId==='string'?chapter.requestId:null,storageId:typeof chapter.storageId==='string'?chapter.storageId:null,extern:object(chapter.extern)??{}},snapshot:{epId:snapshot.epId,epName:typeof snapshot.epName==='string'?snapshot.epName:chapter.name,epPages:typeof snapshot.epPages==='string'?snapshot.epPages:String(pages.length),length:typeof snapshot.length==='number'&&Number.isFinite(snapshot.length)?snapshot.length:pages.length,docs:pages},...(typeof item.imageRevision==='number'&&Number.isFinite(item.imageRevision)?{imageRevision:item.imageRevision}:{}),...(typeof item.jmDecoded==='boolean'?{jmDecoded:item.jmDecoded}:{}),...(item.imageKind==='jm'||item.imageKind==='plain'?{imageKind:item.imageKind}:{})};
@@ -46,7 +49,7 @@ export function findDownloadedChapter(record:OfflineComic|null,chapter:OnlineCha
   const index=record.chapters.findIndex(item=>sameChapterIdentity(item.chapter,chapter));
   if(index<0)return -1;
   const item=record.chapters[index];
-  return needsImageRefresh(record.source,item.imageRevision,isJm,item.jmDecoded,item.imageKind)?-1:index;
+  return item.chapter.extern?.breezeEmpty===true||needsImageRefresh(record.source,item.imageRevision,isJm,item.jmDecoded,item.imageKind)?-1:index;
 }
 
 /** 详情章节点击按逻辑 ID 查找；继续阅读未命中时再按请求 ID 查找。 */
@@ -58,12 +61,12 @@ export function findDownloadedChapterForReading(record:OfflineComic|null,chapter
   if(index<0&&allowRequestFallback&&requestId!==key)index=find(requestId);
   if(index<0)return -1;
   const item=record.chapters[index];
-  return needsImageRefresh(record.source,item.imageRevision,isJm,item.jmDecoded,item.imageKind)?-1:index;
+  return item.chapter.extern?.breezeEmpty===true||needsImageRefresh(record.source,item.imageRevision,isJm,item.jmDecoded,item.imageKind)?-1:index;
 }
 
 /** 详情行状态以已下载逻辑 ID 集合判断在线章节的 ID、请求 ID 或序号。 */
 export function downloadedChapterIds(record:OfflineComic|null):Set<string> {
-  return new Set(record?.chapters.map(item=>item.chapter.id)??[]);
+  return new Set(record?.chapters.filter(item=>item.chapter.extern?.breezeEmpty!==true).map(item=>item.chapter.id)??[]);
 }
 export function isChapterDownloadedInIds(ids:ReadonlySet<string>,chapter:OnlineChapter):boolean {
   return ids.has(chapter.id)||ids.has(chapter.requestId?.trim()||chapter.id)||ids.has(String(chapter.order));
@@ -84,7 +87,7 @@ export class OfflineLibrary {
   constructor(storage:HistoryStorage,private readonly commitDownload?:(record:OfflineComic,expected:string|null)=>void){this.storage=storage;}
   private key(source:string,comicId:string){return PREFIX+JSON.stringify([source.trim(),comicId]);}
   get(source:string,comicId:string):OfflineComic|null {
-    try{const raw=this.storage.getString(this.key(source,comicId));if(!raw)return null;const item=object(JSON.parse(raw));if(!item||item.source!==source.trim()||item.comicId!==comicId||typeof item.title!=='string'||typeof item.updatedAt!=='string'||!Array.isArray(item.chapters))return null;const chapters=item.chapters.map(readOfflineChapter).filter((chapter):chapter is OfflineChapter=>chapter!==null),comicMetadata=readOfflineComicMetadata(item.comicMetadata),downloadedAt=typeof item.downloadedAt==='string'?item.downloadedAt:item.updatedAt;return chapters.length?{source:source.trim(),comicId,title:item.title,updatedAt:item.updatedAt,downloadedAt,chapters,...(comicMetadata?{comicMetadata}:{})}:null;}catch{return null;}
+    try{const raw=this.storage.getString(this.key(source,comicId));if(!raw)return null;const item=object(JSON.parse(raw));if(!item||item.source!==source.trim()||item.comicId!==comicId||typeof item.title!=='string'||typeof item.updatedAt!=='string'||!Array.isArray(item.chapters))return null;const chapters=item.chapters.map(readOfflineChapter).filter((chapter):chapter is OfflineChapter=>chapter!==null),comicMetadata=readOfflineComicMetadata(item.comicMetadata),downloadedAt=typeof item.downloadedAt==='string'?item.downloadedAt:item.updatedAt;return chapters.length||(!item.chapters.length&&item.editedEmpty===true)?{source:source.trim(),comicId,title:item.title,updatedAt:item.updatedAt,downloadedAt,chapters,...(comicMetadata?{comicMetadata}:{})}:null;}catch{return null;}
   }
   list():OfflineComic[] {
     if(!this.storage.getAllKeys)throw new Error('存储不支持列举下载');
@@ -93,6 +96,23 @@ export class OfflineLibrary {
     return result.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
   }
   /** 重新选择已下载章节时补齐详情，不改变章节或下载排序。 */
+  /** Preserve unknown fields and reject stale edits, including reordered pages. */
+  edit(expected:OfflineComic,change:ComicEdit,now=new Date()):OfflineComic {
+    const {source,comicId}=expected,key=this.key(source,comicId);
+    if(this.storage.getString(comicImportJournalKey({source,comicId})))throw Error('Import in progress');
+    assertNoPendingDownloadCleanup(this.storage,{source,comicId});
+    const raw=this.storage.getString(key),current=this.get(source,comicId);
+    if(!raw||!current||JSON.stringify(current)!==JSON.stringify(expected))throw Error('Download changed');
+    const record=JSON.parse(raw) as OfflineComic;
+    if(record.chapters.length!==current.chapters.length)throw Error('Damaged download');
+    const updated=applyComicEdit(record,change) as OfflineComic & {editedEmpty?:boolean};
+    if(!updated.chapters.every(c=>readOfflineChapter(c))||new Set(updated.chapters.map(c=>c.chapter.id)).size!==updated.chapters.length)throw Error('Invalid chapters');
+    if(updated.chapters.length===0)updated.editedEmpty=true;else delete updated.editedEmpty;
+    updated.downloadedAt=current.downloadedAt;
+    updated.updatedAt=now.toISOString();
+    this.storage.set(key,JSON.stringify(updated));
+    return this.get(source,comicId)!;
+  }
   updateMetadata(source:string,comicId:string,value:unknown):void {
     if(this.storage.getString(comicImportJournalKey({source:source.trim(),comicId})))return;
     const comicMetadata=readOfflineComicMetadata(value),raw=this.storage.getString(this.key(source,comicId));
@@ -134,17 +154,29 @@ export async function downloadOfflineChapter(options:{library:OfflineLibrary;sou
   // 图片路径不一定唯一：不同页可能使用同名路径或不同存储章节。
   const skippedPages=new Set<number>();
   const requested=options.concurrency??1,concurrency=Number.isFinite(requested)?Math.max(1,Math.min(32,Math.trunc(requested))):1;
-  let next=0,completed=0,failed=false,firstError:unknown;
+  let activeWorkers=0,next=0,completed=0,failed=false,firstError:unknown;
   const worker=async()=>{
     while(!failed){
-      const index=next++;if(index>=options.snapshot.docs.length)return;
+      if(next>=options.snapshot.docs.length||options.signal?.aborted)return;
+      if(activeWorkers>=readerActivity.limit(concurrency)){
+        await readerActivity.waitForExit(options.signal);
+        continue;
+      }
+      const pause=readerActivity.yieldIfScrolling(options.signal);
+      if(pause){
+        await pause;
+        if(failed||options.signal?.aborted||next>=options.snapshot.docs.length)return;
+        if(activeWorkers>=readerActivity.limit(concurrency))continue;
+      }
+      const index=next++;
+      activeWorkers++;
       try{
         if(options.signal?.aborted)throw new Error('下载已取消');
         const page=options.snapshot.docs[index],result=page.path.trim()?await options.savePage(page):'skipped';
         if(result==='skipped')skippedPages.add(index);
         if(options.signal?.aborted)throw new Error('下载已取消');
         completed++;options.onProgress?.(completed,options.snapshot.docs.length);
-      }catch(error){if(!failed){failed=true;firstError=error;}return;}
+      }catch(error){if(!failed){failed=true;firstError=error;}return;}finally{activeWorkers--;}
     }
   };
   await Promise.all(Array.from({length:Math.min(concurrency,options.snapshot.docs.length)},()=>worker()));

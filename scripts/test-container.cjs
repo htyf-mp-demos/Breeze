@@ -5,8 +5,9 @@ const { resolve } = require('node:path');
 const vm = require('node:vm');
 
 async function check(file) {
+  const windows = process.platform === 'win32';
   const read = name =>
-    execFileSync('unzip', ['-p', resolve(file), name], {
+    execFileSync(windows ? 'tar.exe' : 'unzip', [windows ? '-xOf' : '-p', resolve(file), name], {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     });

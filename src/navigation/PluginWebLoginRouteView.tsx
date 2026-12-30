@@ -1,5 +1,6 @@
 import React,{useEffect} from 'react';
-import {Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { View } from 'react-native';
 import {PluginWebLoginView} from '../plugin/PluginWebLoginView';
 import {completeWebLoginSession,disposeWebLoginSession,getWebLoginSession} from './webLoginSession';
 

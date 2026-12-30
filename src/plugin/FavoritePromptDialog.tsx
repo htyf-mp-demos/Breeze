@@ -1,7 +1,8 @@
 import {SelectionSheet} from '../ui/SelectionSheet';
 import {BottomSheetTextInput} from '@gorhom/bottom-sheet';
 import React,{useMemo,useState} from 'react';
-import {Pressable,Switch,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, Switch, View } from 'react-native';
 const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const text=(v:unknown)=>v==null?'':String(v);
 const button={padding:10,margin:3,backgroundColor:'#e8e8e8',borderRadius:6};

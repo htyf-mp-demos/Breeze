@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,FlatList,Pressable,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import {BottomSheetTextInput} from '@gorhom/bottom-sheet';
 import type {ComicPluginRuntime} from '../plugin/unifiedComicPlugin';
 import type {ReadImagePlugin} from '../reader/readImageService';

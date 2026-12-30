@@ -3,6 +3,7 @@ import {getLocales,getTimeZone} from 'react-native-localize';
 import {createDartToolRoutes} from './dartToolRoutes';
 import jssdk from '@htyf-mp/js-sdk';
 import {breezeStorage} from '../storage/storage';
+import {resolveDebugBundle} from './pluginDebug';
 import {PluginCache} from './cacheRoutes';
 import {getNativeSandbox} from './nativeSandbox';
 import {quickCryptoBackend} from './quickCryptoBackend';
@@ -13,8 +14,9 @@ import {htyfImageCropRoute} from './htyfImageCrop';
 
 // 源端缓存按运行时身份跨实例共享；应用生命周期内复用此实例。
 const cache = new PluginCache();
+export function clearPluginCache(id:string){cache.clearPlugin(id);}
 // 当前迁移基线对应源 pubspec.yaml 的 Breeze 应用版本，不是宿主或小程序版本。
-const hostRoutes=new Map(createDartToolRoutes({appVersion:'3.0.37',locales:getLocales,timeZone:getTimeZone,offsetMinutes:()=>-new Date().getTimezoneOffset(),showToast:async options=>{await jssdk.showToast(options);}}));
+const hostRoutes=new Map(createDartToolRoutes({appVersion:'3.1.5',locales:getLocales,timeZone:getTimeZone,offsetMinutes:()=>-new Date().getTimezoneOffset(),showToast:async options=>{await jssdk.showToast(options);}}));
 hostRoutes.set('image.crop_by_regions',htyfImageCropRoute);
 
 /** 使用 HTYF 宿主、Breeze MMKV 和运行时 polyfill 初始化图源。 */
@@ -29,7 +31,9 @@ export function openHtyfPluginRuntime(pluginId: string, bundle: string,signal?:A
 export async function openHtyfComicPlugin(pluginId: string, bundle: string,signal?:AbortSignal) {
   const id = normalizePluginId(pluginId);
   if (!id) throw new Error('callUnifiedComicPlugin missing valid plugin identity');
-  const runtime = await openHtyfPluginRuntime(id, bundle,signal);
+  const script=await resolveDebugBundle({id,bundle,signal,storage:breezeStorage,inspect:inspectHtyfPlugin,report:error=>console.warn('调试脚本加载失败，回退本地插件',id,error)});
+  if(signal?.aborted)throw Error('图源初始化已取消');
+  const runtime = await openHtyfPluginRuntime(id, script,signal);
   return {plugin: new UnifiedComicPlugin(id, runtime), imagePlugin: runtime, bundle, dispose: () => runtime.dispose()};
 }
 
@@ -42,6 +46,15 @@ export function openHtyfBuiltinPlugin(pluginId: string,signal?:AbortSignal) {
 
 
 /** 隔离读取 getInfo，不执行 init 或写入用户图源配置。 */
+export async function inspectDiscoverPlugin(bundle:string,signal?:AbortSignal,id?:string){
+  if(!id)return inspectHtyfPlugin(bundle,signal);
+  let debugInfo:unknown;
+  const script=await resolveDebugBundle({id,storage:breezeStorage,bundle,signal,timeoutMs:3000,
+    inspect:async(code,abort)=>{debugInfo=await inspectHtyfPlugin(code,abort);return debugInfo;},
+    report:error=>console.warn('调试信息加载失败，回退本地插件',id,error)});
+  if(signal?.aborted)throw Error('图源信息读取已取消');
+  return script!==bundle?debugInfo:inspectHtyfPlugin(bundle,signal);
+}
 export async function inspectHtyfPlugin(bundle:string,signal?:AbortSignal):Promise<unknown> {
   const module = NativeModules.QuickjsSandbox ?? TurboModuleRegistry.get('QuickjsSandbox');
   if (module && typeof module.multiply === 'function') module.multiply(1,1);

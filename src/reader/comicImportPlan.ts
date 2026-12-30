@@ -53,7 +53,8 @@ export function planComicImport(originalValue:unknown,processedValue:unknown,fil
  const result:ImportChapter[]=prepared.map((item,index)=>{
   const base=originalFor(originalChapters,item,index),ep=fallbackEps[index]??{};
   let chapterName=str(item.name),images=list(item.images),folder=chapterName;
-  if(!images.length){for(const candidate of [chapterName,str(ep.name),dirs[index]??''].filter(Boolean)){const found=imagesIn(candidate);if(found.length){chapterName=candidate;folder=candidate;images=found;break;}}if(!images.length&&prepared.length===1){images=imagesIn('');if(images.length)folder='';}}
+  const empty=obj(base.extern).breezeEmpty===true&&list(base.images).length===0&&images.length===0;
+  if(!images.length&&!empty){for(const candidate of [chapterName,str(ep.name),dirs[index]??''].filter(Boolean)){const found=imagesIn(candidate);if(found.length){chapterName=candidate;folder=candidate;images=found;break;}}if(!images.length&&prepared.length===1){images=imagesIn('');if(images.length)folder='';}}
   else if(processedEps[index]?.name!=null)folder=str(processedEps[index].name);
   const storage=firstNonEmpty(base.storageChapterId,base.id,base.logicalKey,base.taskChapterId,item.storageChapterId,item.id,item.logicalKey,item.taskChapterId,ep.storageChapterId,ep.id,ep.logicalKey,ep.requestId);
   if(!storage)throw new Error(`第 ${index+1} 章缺少章节标识`);
@@ -63,7 +64,7 @@ export function planComicImport(originalValue:unknown,processedValue:unknown,fil
   const availableImages=oldImages.filter(image=>obj(image.extern).downloadSkipped!==true);
   const sourceImages=availableImages.length<oldImages.length&&availableImages.length===images.length?availableImages:oldImages;
   const mapped:ImportImage[]=images.map((image,j)=>{const old=sourceImages[j]??{},originalPath=str(old.path??image.path),file=str(image.name??image.path);if(!originalPath||!file)throw new Error(`第 ${index+1} 章包含无效图片`);const rel=safePath(folder?`${folder}/${file}`:file),archivePath=prefix+rel;if(!files.has(archivePath))throw new Error(`缺少图片：${rel}`);return {archivePath,originalPath,storageChapterId:storage};});
-  if(!mapped.length)throw new Error(`第 ${index+1} 章没有图片`);
+  if(!mapped.length&&!empty)throw new Error(`第 ${index+1} 章没有图片`);
   // 导出器把下载章节的逻辑/请求身份写入 eps；旧 downloadChapters
   // 可能只有存储 ID，或包含空字符串字段，不能让它们遮住 eps 的身份。
   const logical=firstNonEmpty(base.logicalKey,item.logicalKey,ep.logicalKey,base.id,item.id,ep.id,base.taskChapterId,item.taskChapterId,ep.requestId,storage);

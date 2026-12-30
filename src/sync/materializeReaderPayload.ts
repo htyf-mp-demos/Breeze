@@ -1,3 +1,4 @@
+import {subscriptionToCloud} from './readerSyncExtras';
 import type {ReadHistory} from '../reader/readHistory';
 import type {FavoriteComic} from '../reader/favoriteStore';
 import {readComicPreferenceSync} from '../reader/comicPreference';
@@ -12,7 +13,7 @@ function descending<T extends {updatedAt:string}>(items:T[]):T[]{return items.so
 
 /** 从快照与计划批次生成内存载荷，不读取或写入实际存储或网络。 */
 export function materializeReaderPayload(snapshot:ExpandedSyncSnapshot,changes:readonly BatchChange[]) {
-  const data=new Map<string,string>([...snapshot.reader.comics.raw,...snapshot.reader.preferences.raw]);
+  const data=new Map<string,string>([...snapshot.reader.comics.raw,...snapshot.reader.preferences.raw,...snapshot.extras.raw]);
   if(snapshot.expected!==null)data.set(folderKey,snapshot.expected);if(snapshot.followExpected!==null)data.set(followKey,snapshot.followExpected);
   const seen=new Set<string>();
   for(const change of changes){if(seen.has(change.key)||(data.get(change.key)??null)!==change.expected)throw new Error('同步计划与快照不一致');seen.add(change.key);data.set(change.key,change.value);}
@@ -27,5 +28,5 @@ export function materializeReaderPayload(snapshot:ExpandedSyncSnapshot,changes:r
     return {uniqueKey:`${id[0]}:${id[1]}`,source:id[0],comicId:id[1],overridesJson:JSON.stringify(state.deleted?patch:targetPreferenceToSource(state.preference,patch)),updatedAt:state.updatedAt,deleted:state.deleted};
   }));
   const relevant=(type:string)=>{if(type==='favorite'||type==='history')return true;if(type==='download')return false;throw new Error('文件夹类型无效');};
-  return {version:'v1',favorites,histories,follows:descending([...resolved.follows]),folders:resolved.folders.filter(item=>relevant(item.typeData)),links:resolved.links.filter(item=>relevant(item.typeData)),readPreferences};
+  return {version:'v1',favorites,histories,follows:descending([...resolved.follows]),searchSubscriptions:descending(resolved.extras.subscriptions.map(subscriptionToCloud)),readChapters:descending([...resolved.extras.chapters]),folders:resolved.folders.filter(item=>relevant(item.typeData)),links:resolved.links.filter(item=>relevant(item.typeData)),readPreferences};
 }

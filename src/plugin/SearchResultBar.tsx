@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {Pressable,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, View } from 'react-native';
 import jssdk from '@htyf-mp/js-sdk';
 import {SearchToolbarIcon} from './SearchToolbarIcon';
 

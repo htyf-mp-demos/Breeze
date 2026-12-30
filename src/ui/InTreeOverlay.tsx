@@ -1,7 +1,8 @@
 import BottomSheet,{BottomSheetView} from '@gorhom/bottom-sheet';
 import {Portal,PortalHost,PortalProvider} from '@gorhom/portal';
 import React,{createContext,useCallback,useContext,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {BackHandler,Pressable,Text,View} from 'react-native';
+import { Text } from './AppText';
+import { BackHandler, Pressable, View } from 'react-native';
 import {useSheetDismiss} from './useSheetDismiss';
 import {SheetBackdrop} from './SheetBackdrop';
 

@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Pressable,ScrollView,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import {searchAggregateSource,type AggregateItems,type AggregateRuntime,type AggregateSource} from './aggregateSearch';
 import {homeErrorMessage} from './homeScenes';
 import {filterMaskedComics} from './maskedKeywords';

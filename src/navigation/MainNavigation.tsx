@@ -1,15 +1,11 @@
+import {useCalm} from '../ui/useCalm';
+import messages from '../ui/infoMessages.json';
 import React from 'react';
-import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Pressable,
-  Text,
-  View,
-} from 'react-native';
+import { Text } from '../ui/AppText';
+import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 export type MainTab = 'home' | 'cloud' | 'shelf' | 'discover' | 'more';
-const tabs: readonly [MainTab, string, string][] = [
+const allTabs: readonly [MainTab, string, string][] = [
   [
     'home',
     '首页',
@@ -56,7 +52,7 @@ function TabButton({
   instant,
   legacy,
 }: {
-  item: (typeof tabs)[number];
+  item: (typeof allTabs)[number];
   selected: boolean;
   onSelect: (id: MainTab) => void;
   color: string;
@@ -111,6 +107,8 @@ export function MainNavigation({
   dark = false,
   legacy = false,
   instant = false,
+  locale='zh_CN',
+  visible,
   bottomInset = 0,
 }: {
   selected: MainTab;
@@ -118,14 +116,16 @@ export function MainNavigation({
   dark?: boolean;
   legacy?: boolean;
   instant?: boolean;
+  locale?:keyof typeof messages;
+  visible?: readonly MainTab[];
   bottomInset?: number;
 }) {
-  const index = tabs.findIndex(([key]) => key === selected);
+  const tabs=visible?allTabs.filter(([key])=>visible.includes(key)):allTabs;
+  const index = Math.max(0,tabs.findIndex(([key]) => key === selected));
   const [position] = React.useState(() => new Animated.Value(index));
   const [width, setWidth] = React.useState(0),
     [reduced, setReduced] = React.useState(false);
-  const accent = dark ? '#68b5ff' : '#2b8cee',
-    text = dark ? '#f1f5f9' : '#1e293b';
+  const {accent,text,bg,surface}=useCalm(dark);
   React.useEffect(() => {
     let alive = true;
     AccessibilityInfo.isReduceMotionEnabled().then(value => {
@@ -168,7 +168,7 @@ export function MainNavigation({
         paddingTop: legacy ? 0 : 8,
         paddingBottom: legacy ? 0 : Math.max(0, 8 - bottomInset),
         alignItems: 'center',
-        backgroundColor: dark ? '#131823' : '#f6f9fd',
+        backgroundColor: bg,
       }}
     >
       <View
@@ -177,7 +177,7 @@ export function MainNavigation({
           maxWidth: legacy ? undefined : tabs.length * 78 + 8,
           padding: legacy ? 0 : 4,
           borderRadius: legacy ? 0 : 31,
-          backgroundColor: dark ? '#1b202e' : 'white',
+          backgroundColor: surface,
           shadowColor: '#0f172a',
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: legacy ? 0 : dark ? 0.28 : 0.08,
@@ -203,8 +203,8 @@ export function MainNavigation({
                 backgroundColor: legacy
                   ? accent
                   : dark
-                    ? '#68b5ff38'
-                    : '#2b8cee21',
+                    ? accent+'38'
+                    : accent+'21',
                 transform: [
                   {
                     translateX: Animated.multiply(
@@ -219,7 +219,7 @@ export function MainNavigation({
           {tabs.map(item => (
             <TabButton
               key={item[0]}
-              item={item}
+              item={[item[0],messages[locale].navigation[item[0]],item[2]]}
               selected={selected === item[0]}
               onSelect={onSelect}
               legacy={legacy}

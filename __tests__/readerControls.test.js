@@ -10,7 +10,7 @@ global.IS_REACT_ACT_ENVIRONMENT=true;
 test('阅读器底部控件映射章节、首页、目录和设置，边界不可点击',async()=>{
  const callbacks={onPrevious:jest.fn(),onHome:jest.fn(),onChapters:jest.fn(),onSettings:jest.fn(),onNext:jest.fn()};let tree;
  await act(async()=>{tree=TestRenderer.create(<ReaderControlBar busy={false} hasPrevious={false} hasNext {...callbacks}><TextMarker/></ReaderControlBar>);});
- const controls=tree.root.findAllByType('Pressable');expect(controls.map(item=>item.props.accessibilityLabel)).toEqual(['上一章','返回首页','章节目录','阅读设置','下一章']);expect(controls[0].props.disabled).toBe(true);expect(controls[4].props.disabled).toBe(false);
+ const controls=tree.root.findAllByType('Pressable');expect(controls.map(item=>item.props.accessibilityLabel)).toEqual(['上一章','返回首页','选择章节','阅读','下一章']);expect(controls[0].props.disabled).toBe(true);expect(controls[4].props.disabled).toBe(false);
  await act(async()=>controls[3].props.onPress());expect(callbacks.onSettings).toHaveBeenCalledTimes(1);expect(tree.root.findAllByType('TextMarker')).toHaveLength(1);await act(async()=>tree.unmount());
 });
 function TextMarker(){return React.createElement('TextMarker');}
@@ -46,11 +46,11 @@ test('主题切换时设置面板与子控件同步切换配色',async()=>{
 test('阅读工具栏随主题切换按钮和滑杆容器配色',async()=>{
  let tree;const render=dark=><ReaderControlBar dark={dark} busy={false} hasPrevious hasNext onPrevious={()=>{}} onHome={()=>{}} onChapters={()=>{}} onSettings={()=>{}} onNext={()=>{}}><TextMarker/></ReaderControlBar>;
  await act(async()=>{tree=TestRenderer.create(render(false));});
- const button=()=>tree.root.findAllByType('Pressable').find(item=>item.props.accessibilityLabel==='阅读设置');
- expect(button().props.style.backgroundColor).toBe('rgba(233,221,247,.76)');
+ const button=()=>tree.root.findAllByType('Pressable').find(item=>item.props.accessibilityLabel==='阅读');
+ expect(button().props.style({pressed:false}).backgroundColor).toBe('transparent');
  await act(async()=>tree.update(render(true)));
- expect(button().props.style.backgroundColor).toBe('rgba(79,55,139,.76)');
- expect(tree.root.findAllByType('Path').find(item=>item.props.fill==='#e8def8')).toBeTruthy();
+ expect(button().props.style({pressed:true}).backgroundColor).toBe('#68B5FF1f');
+ expect(tree.root.findAllByType('Path').find(item=>item.props.fill==='#A5B4CB')).toBeTruthy();
  await act(async()=>tree.unmount());
 });
 

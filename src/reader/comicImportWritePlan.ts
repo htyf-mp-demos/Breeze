@@ -18,7 +18,7 @@ export function planComicImportWrites(plan:ComicImportPlan,options:{now:Date;jmD
  const base={source:plan.source,comicId:plan.comicId};
  if(plan.cover)add(plan.cover.archivePath,{...base,chapterId:'',storageChapterId:'',path:plan.cover.originalPath,isCover:true,jmDecoded:false});
  const chapters=plan.chapters.map(item=>{
-  if(!item.chapter.id.trim()||!item.images.length||item.images.length!==item.snapshot.docs.length)throw new Error('导入章节数据无效');
+  if(!item.chapter.id.trim()||(!item.images.length&&item.chapter.extern?.breezeEmpty!==true)||item.images.length!==item.snapshot.docs.length)throw new Error('导入章节数据无效');
   item.images.forEach((image,index)=>{
    const page=item.snapshot.docs[index];if(page.path!==image.originalPath||page.storageChapterId!==image.storageChapterId)throw new Error('导入图片与章节记录不一致');
    add(image.archivePath,{...base,chapterId:item.snapshot.epId,storageChapterId:image.storageChapterId,path:image.originalPath,isCover:false,jmDecoded:options.jmDecoded});

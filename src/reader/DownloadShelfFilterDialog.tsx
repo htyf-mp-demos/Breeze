@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, ScrollView, View } from 'react-native';
 import { InTreeOverlay } from '../ui/InTreeOverlay';
 import type { FavoriteShelfSort } from './favoriteShelfQuery';
 import type { FolderDisplay } from './shelfDisplay';

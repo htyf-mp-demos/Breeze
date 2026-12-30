@@ -1,7 +1,8 @@
 import React from 'react';
 import TestRenderer,{act} from 'react-test-renderer';
 import {SearchResultActions} from '../src/plugin/SearchResultActions';
-jest.mock('react-native',()=>{const React=require('react');const c=name=>({children,...props})=>React.createElement(name,props,children);return {Modal:({visible,children,...props})=>visible?React.createElement('Modal',props,children):null,Pressable:c('Pressable'),Text:c('Text'),TextInput:c('TextInput'),View:c('View')};});
+jest.mock('react-native-svg',()=>({__esModule:true,default:'Svg',Path:'Path'}));
+jest.mock('react-native',()=>{const React=require('react');const c=name=>({children,...props})=>React.createElement(name,props,children);return {Animated:{View:'AnimatedView',Value:class{interpolate(){return 0;}},timing:()=>({start(){},stop(){}})},ScrollView:c('ScrollView'),Modal:({visible,children,...props})=>visible?React.createElement('Modal',props,children):null,Pressable:c('Pressable'),Text:c('Text'),TextInput:c('TextInput'),View:c('View')};});
 global.IS_REACT_ACT_ENVIRONMENT=true;
 test('左手优化切换菜单和展开项的对齐方向',async()=>{
  let tree;const props={page:1,disabled:false,onTop:()=>{},onJump:()=>{}};
@@ -50,4 +51,18 @@ test('点击遮罩取消跳页',async()=>{
  await act(async()=>button('关闭跳页弹窗').props.onPress());
  expect(onJump).not.toHaveBeenCalled();expect(tree.root.findAllByType('View').filter(item=>item.props.testID==='in-tree-overlay')).toHaveLength(0);
  await act(async()=>tree.unmount());
+});
+
+test('订阅操作由外观偏好控制，英文状态随订阅切换',async()=>{
+ const onSubscribe=jest.fn();let tree;
+ const render=props=><SearchResultActions page={1} dark english onTop={()=>{}} onJump={()=>{}} {...props}/>;
+ await act(async()=>{tree=TestRenderer.create(render({}));});
+ const button=label=>tree.root.findAllByType('Pressable').find(item=>item.props.accessibilityLabel===label);
+ act(()=>button('Results menu').props.onPress());
+ expect(button('Subscribe to this search')).toBeUndefined();
+ act(()=>tree.update(render({onSubscribe})));
+ act(()=>button('Subscribe to this search').props.onPress());expect(onSubscribe).toHaveBeenCalledTimes(1);
+ act(()=>tree.update(render({onSubscribe,subscribed:true})));
+ act(()=>button('Results menu').props.onPress());expect(button('Unsubscribe')).toBeTruthy();
+ act(()=>tree.unmount());
 });

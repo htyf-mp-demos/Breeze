@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ActivityIndicator, Image, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { ActivityIndicator, Image, PanResponder, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type {ComicPluginRuntime} from './unifiedComicPlugin';
 import type {LoginField} from './login';
 import {createSliderChallenge, verifySliderChallenge, type SliderChallenge, type SliderTrackPoint} from './sliderCaptcha';

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DownloadQueue,findChapterDownloadTask,type DownloadTaskInput} from '../src/reader/downloadQueue';
+import {DownloadQueue,cancellableChapters,findChapterDownloadTask,type DownloadTaskInput} from '../src/reader/downloadQueue';
 import {PluginInvocationError} from '../src/plugin/bundleDispatcher';
 const chapter=(id:string):DownloadTaskInput=>({source:'s',comicId:'c',title:'漫画',chapter:{id,name:id,order:Number(id),groupTitle:'',extern:{}}});
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -89,4 +89,48 @@ test('并发取消清理失败时保留任务且可在当前下载期间重试',
  queue.start();queue.enqueue([chapter('1'),chapter('2')]);await tick();queue.cancel(chapter('2'));await tick();
  assert.equal(queue.list()[1].state,'failed');assert.equal(queue.retry(chapter('2')),true);await tick();
  assert.equal(attempts,2);assert.deepEqual(queue.list().map(t=>t.chapter.id),['1']);finish();await tick();
+});
+
+test('批量取消先落盘再中断，不会启动同批排队章节，保留其他来源',async()=>{
+ const storage=memory(),started:string[]=[],cleaned:string[]=[];
+ const queue=new DownloadQueue(storage,async(task,signal)=>{
+  started.push(task.source+task.chapter.id);
+  if(task.source==='s')await new Promise<void>(resolve=>signal.addEventListener('abort',()=>resolve(),{once:true}));
+ },async task=>{cleaned.push(task.chapter.id)});
+ queue.start();queue.enqueue([chapter('1'),chapter('2'),{...chapter('1'),source:'other'}]);await tick();
+ const chosen=queue.list().filter(x=>x.source==='s');
+ assert.equal(queue.cancelBatch([...chosen,...chosen]),2);
+ assert.equal(queue.cancelBatch(chosen),0);
+ assert.deepEqual(queue.list().map(x=>x.state),['cancelling','cancelling','queued']);
+ assert.deepEqual(new DownloadQueue(storage,async()=>{}).list().map(x=>x.state),['cancelling','cancelling','queued']);
+ await tick();await tick();
+ assert.deepEqual(started,['s1','other1']);assert.deepEqual(cleaned.sort(),['1','2']);
+ assert.deepEqual(queue.list(),[]);
+});
+test('确认期间完成并重新加入的同名任务不被旧快照取消',async()=>{
+ const queue=new DownloadQueue(memory(),async()=>{});
+ queue.enqueue([chapter('1')]);const old=queue.list();queue.start();await tick();
+ queue.enqueue([chapter('1')]);assert.equal(queue.cancelBatch(old),0);await tick();
+});
+
+test('逐图进度与队列结构变化分开通知，完成仍通知列表刷新',async()=>{
+ const events:string[]=[];
+ const queue=new DownloadQueue(memory(),async(_task,_signal,progress)=>{
+  progress(0,2);progress(1,2);progress(2,2);
+ });
+ queue.subscribe(event=>events.push(event));
+ queue.start();queue.enqueue([chapter('1')]);await tick();
+ assert.deepEqual(events.slice(-4),['progress','progress','progress','change']);
+ assert.equal(queue.list().length,0);
+});
+
+test('章节多选只取消同漫画的排队和下载任务，别名去重并保留原快照',()=>{
+ const queue=new DownloadQueue(memory(),async()=>{});
+ queue.enqueue([chapter('1'),chapter('2'),chapter('3'),chapter('4'),{...chapter('5'),source:'other'}]);
+ const tasks=queue.list();
+ tasks[0].state='downloading';tasks[2].state='failed';tasks[3].state='cancelling';
+ const selected=[...tasks.map(task=>task.chapter),{...chapter('6').chapter,requestId:'2'}];
+ const targets=cancellableChapters(tasks,'s','c',selected);
+ assert.equal(targets.length,2);
+ assert.equal(targets[0],tasks[0]);assert.equal(targets[1],tasks[1]);
 });

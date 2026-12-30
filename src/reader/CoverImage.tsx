@@ -1,5 +1,6 @@
 import React from 'react';
-import {Image,Pressable,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Image, Pressable, View } from 'react-native';
 
 /** 仅在图片成功解码后允许预览；详情页的可恢复错误支持点按重试。 */
 export function CoverImage({uri,status,width,height,borderRadius,onLoad,onError,onPreview,previewLabel,onRetry,errorMessage,resizeMode='cover'}:{uri:string;status:'loading'|'ready'|'error'|'missing';width:number;height:number;borderRadius:number;onLoad:()=>void;onError:()=>void;onPreview?:(uri:string)=>void;previewLabel?:string;onRetry?:()=>void;errorMessage?:string;resizeMode?:'cover'|'contain'}){

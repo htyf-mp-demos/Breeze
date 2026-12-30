@@ -1,5 +1,6 @@
 import React from 'react';
-import {Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import {ReaderSettingSwitch} from './ReaderControls';
 import {useReaderSettingsPalette} from './readerSettingsTheme';

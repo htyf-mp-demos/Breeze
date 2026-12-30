@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 /** 文件夹与漫画卡片使用相同列宽，封面下方保留不透明信息条。 */

@@ -1,5 +1,6 @@
 import React from 'react';
-import {Pressable,Text} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable } from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 
 /** 与源详情悬浮阅读入口一致，多选章节时由调用方隐藏。 */

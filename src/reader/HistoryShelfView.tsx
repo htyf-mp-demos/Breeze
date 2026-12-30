@@ -1,6 +1,7 @@
 import { ShelfEmpty } from './ShelfEmpty';
 import React, { useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput } from '../ui/AppText';
+import { FlatList, Pressable, View } from 'react-native';
 import { useConfirmDialog } from '../ui/InTreeOverlay';
 import type { ReadHistory } from './readHistory';
 import { queryHistoryShelf, type HistoryShelfQuery } from './historyShelfQuery';

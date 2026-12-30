@@ -1,5 +1,6 @@
 import React,{useRef,useState} from 'react';
-import {ActivityIndicator,Linking,Pressable,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import {WebView} from 'react-native-webview';
 
 /** 首页网页使用共享 Cookie 的应用内 WebView；失败时允许重试或打开浏览器。 */

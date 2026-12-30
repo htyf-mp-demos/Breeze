@@ -5,7 +5,7 @@ let mockConfirm;
 jest.mock('../src/ui/InTreeOverlay',()=>({useConfirmDialog:()=>options=>{mockConfirm=options;}}));
 jest.mock('../src/reader/DownloadFailureSheet',()=>({DownloadFailureSheet:props=>require('react').createElement('FailureSheet',props)}));
 jest.mock('react-native-safe-area-context',()=>({SafeAreaView:({children,...props})=>require('react').createElement('SafeAreaView',props,children)}));
-jest.mock('react-native',()=>{const React=require('react'),c=name=>({children,...props})=>React.createElement(name,props,children);return {ActivityIndicator:c('ActivityIndicator'),Pressable:c('Pressable'),ScrollView:c('ScrollView'),Text:c('Text'),View:c('View'),StatusBar:{setBarStyle:jest.fn()}};});
+jest.mock('react-native',()=>{const React=require('react'),c=name=>({children,...props})=>React.createElement(name,props,children);return {TextInput:c('TextInput'),ActivityIndicator:c('ActivityIndicator'),Pressable:c('Pressable'),ScrollView:c('ScrollView'),Text:c('Text'),View:c('View'),StatusBar:{setBarStyle:jest.fn()}};});
 jest.mock('react-native-svg',()=>{const React=require('react'),c=name=>({children,...props})=>React.createElement(name,props,children);return {__esModule:true,default:c('Svg'),Path:c('Path')};});
 global.IS_REACT_ACT_ENVIRONMENT=true;
 const task=(state)=>({source:'p',comicId:'c',title:'漫画',chapter:{id:'1',name:'第一话',order:1,groupTitle:'',extern:{}},state,done:2,total:5,error:'网络失败'});
@@ -17,5 +17,17 @@ test('显示下载状态，进行中的任务确认后取消，失败任务可�
  await act(async()=>buttons.find(node=>node.props.accessibilityLabel==='重试 漫画 第一话').props.onPress());expect(queue.retry).toHaveBeenCalledWith(items[1]);await act(async()=>tree.unmount());
 });
 test('空队列显示空状态',async()=>{let tree;await act(async()=>{tree=TestRenderer.create(<DownloadTaskScreen queue={{list:()=>[],subscribe:()=>()=>{},cancel:()=>false,retry:()=>false}} onBack={()=>{}}/>);});expect(tree.root.findAllByType('Text').some(node=>node.props.children==='暂无下载任务')).toBe(true);await act(async()=>tree.unmount());});
-test('队列更新时刷新页面，离开时解除订阅',async()=>{let tree,listener,items=[];const unsubscribe=jest.fn(),queue={list:()=>items,subscribe:callback=>{listener=callback;return unsubscribe;},cancel:()=>false,retry:()=>false};await act(async()=>{tree=TestRenderer.create(<DownloadTaskScreen queue={queue} onBack={()=>{}}/>);});items=[task('queued')];await act(async()=>listener());expect(tree.root.findAllByType('Text').some(node=>node.props.children==='漫画 第一话')).toBe(true);await act(async()=>tree.unmount());expect(unsubscribe).toHaveBeenCalledTimes(1);});
-test('失败信息最多显示三行，点击可查看完整错误',async()=>{const error='很长的错误信息'.repeat(100),item={...task('failed'),error},queue={list:()=>[item],subscribe:()=>()=>{},cancel:()=>false,retry:()=>false};let tree;await act(async()=>{tree=TestRenderer.create(<DownloadTaskScreen queue={queue} onBack={()=>{}}/>);});const summary=tree.root.findAllByType('Text').find(node=>node.props.children===error);expect(summary.props.numberOfLines).toBe(3);await act(async()=>tree.root.findByProps({accessibilityLabel:'查看下载错误 漫画 第一话'}).props.onPress());expect(tree.root.findByType('FailureSheet').props.message).toBe(error);await act(async()=>tree.unmount());});
+test('队列更新时刷新页面，离开时解除订阅',async()=>{let tree,listener,items=[];const unsubscribe=jest.fn(),queue={list:()=>items,subscribe:callback=>{listener=callback;return unsubscribe;},cancel:()=>false,retry:()=>false};await act(async()=>{tree=TestRenderer.create(<DownloadTaskScreen queue={queue} onBack={()=>{}}/>);});items=[task('queued')];await act(async()=>listener());await act(async()=>tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='漫画').props.onPress());expect(tree.root.findAllByType('Text').some(node=>node.props.children==='漫画 第一话')).toBe(true);await act(async()=>tree.unmount());expect(unsubscribe).toHaveBeenCalledTimes(1);});
+test('失败信息最多显示三行，点击可查看完整错误',async()=>{const error='很长的错误信息'.repeat(100),item={...task('failed'),error},queue={list:()=>[item],subscribe:()=>()=>{},cancel:()=>false,retry:()=>false};let tree;await act(async()=>{tree=TestRenderer.create(<DownloadTaskScreen queue={queue} onBack={()=>{}}/>);});await act(async()=>tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='漫画').props.onPress());const summary=tree.root.findAllByType('Text').find(node=>node.props.children===error);expect(summary.props.numberOfLines).toBe(3);await act(async()=>tree.root.findByProps({accessibilityLabel:'查看下载错误 漫画 第一话'}).props.onPress());expect(tree.root.findByType('FailureSheet').props.message).toBe(error);await act(async()=>tree.unmount());});
+test('按组取消与取消全部均须确认，搜索结果不改变全队列范围',async()=>{
+ const items=[task('queued'),{...task('failed'),source:'other',title:'另一部'}];
+ const queue={list:()=>items,subscribe:()=>()=>{},cancelBatch:jest.fn(()=>1)};
+ let tree;await act(async()=>{tree=TestRenderer.create(<DownloadTaskScreen queue={queue} onBack={()=>{}}/>)});
+ const press=label=>act(async()=>tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel===label).props.onPress());
+ await act(async()=>tree.root.findByType('TextInput').props.onChangeText('另一部'));
+ await press('取消该漫画的全部任务 另一部');expect(queue.cancelBatch).not.toHaveBeenCalled();
+ await act(async()=>mockConfirm.onConfirm());expect(queue.cancelBatch).toHaveBeenLastCalledWith([items[1]]);
+ await press('取消全部');expect(mockConfirm.description).toContain('2');
+ await act(async()=>mockConfirm.onConfirm());expect(queue.cancelBatch).toHaveBeenLastCalledWith(items);
+ await act(async()=>tree.unmount());
+});

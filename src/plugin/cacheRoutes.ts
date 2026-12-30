@@ -9,6 +9,7 @@ export class PluginCache {
   private readonly entries = new Map<string, Map<string, Entry>>();
   private readonly now: () => number;
 
+  clearPlugin(id:string){this.entries.get(id)?.clear();this.entries.delete(id);}
   constructor(now: () => number = Date.now) { this.now = now; }
 
   /** 建立同步缓存路由；调用者须将其提供给运行时的 syncRoutes。 */

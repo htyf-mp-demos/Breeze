@@ -8,10 +8,10 @@ export class SearchFlowNavigation {
  private removalApproved=false;
  private queuedBack=false;
 
- open(navigation:Navigation,id:number,prepare:()=>void,origin:'main'|'detail'='main'):'opened'|'busy'|'unavailable' {
+ open(navigation:Navigation,id:number,prepare:()=>void,origin:'main'|'detail'|'follows'='main'):'opened'|'busy'|'unavailable' {
   if(this.openingId!==null||this.leavingId!==null)return 'busy';
   const state=navigation.getState();
-  if(state.routes[state.index]?.name!==(origin==='main'?'Main':'Detail'))return 'unavailable';
+  if(state.routes[state.index]?.name!==(origin==='main'?'Main':origin==='follows'?'Follows':'Detail'))return 'unavailable';
   this.openingId=id;
   try{prepare();navigation.push('SearchFlow',{id});}catch(error){this.openingId=null;throw error;}
   return 'opened';

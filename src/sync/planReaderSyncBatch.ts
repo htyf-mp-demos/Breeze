@@ -16,7 +16,7 @@ function array(raw:Record<string,unknown>,key:string):Record<string,unknown>[] {
 }
 /** 三类记录先全部计算，再提交到同一批次；未实现的非空类型阻止应用。 */
 export function planReaderSyncBatch(snapshot:ReaderSyncSnapshot,preview:SyncPreview):BatchChange[] {
-  for(const key of ['follows','folders','links'])if(array(preview.raw,key).length)throw new Error(`同步数据 ${key} 尚未支持`);
+  for(const key of ['follows','folders','links','searchSubscriptions','readChapters'])if(array(preview.raw,key).length)throw new Error(`同步数据 ${key} 尚未支持`);
   const comics=planLocalComicBatch(snapshot.comics,{histories:array(preview.raw,'histories') as unknown as HistorySyncRecord[],favorites:array(preview.raw,'favorites') as unknown as ComicSyncRecord[]});
   const preferences=planLocalPreferenceBatch(snapshot.preferences,array(preview.raw,'readPreferences'));
   return [...comics,...preferences];

@@ -1,12 +1,12 @@
 import fs from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
+import {mobileTempRoot} from '../tests/mobileTempRoot';
+import {posix as path} from 'node:path';
 import {executeComicImport} from '../src/reader/comicImportExecute';
 import {createComicImportTransactionIO} from '../src/reader/comicImportTransactionAdapter';
 import {recoverComicImport} from '../src/reader/comicImportTransaction';
 
 async function setup(){
- const root=await fs.mkdtemp(path.join(os.tmpdir(),'breeze-import-execute-')),stage=path.join(root,'stage'),target=path.join(root,'download','f_1','f_2'),identity={source:'s',comicId:'c'},record={...identity,title:'漫画',chapters:[{id:'1'}]},recordKey=`reader-download:v1:${JSON.stringify(['s','c'])}`;
+ const root=await fs.mkdtemp(path.join(mobileTempRoot(),'breeze-import-execute-')),stage=path.join(root,'stage'),target=path.join(root,'download','f_1','f_2'),identity={source:'s',comicId:'c'},record={...identity,title:'漫画',chapters:[{id:'1'}]},recordKey=`reader-download:v1:${JSON.stringify(['s','c'])}`;
  await fs.mkdir(path.join(stage,'章节'),{recursive:true});await fs.writeFile(path.join(stage,'章节','1.jpg'),'new');await fs.mkdir(path.join(target,'f_3'),{recursive:true});await fs.writeFile(path.join(target,'f_3','f_4'),'old');
  const data=new Map([[recordKey,'old']]),storage={getString:k=>data.get(k),set:(k,v)=>data.set(k,v)};
  const exists=async p=>{try{await fs.access(p);return true;}catch{return false;}},remove=p=>fs.rm(p,{recursive:true});

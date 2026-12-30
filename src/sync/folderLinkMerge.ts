@@ -1,7 +1,7 @@
 import {mergeVersionedRecords} from './versionVector';
 
 /** 与源 ObjectBox 的同步 JSON 字段顺序一致；本地 id 不参与冲突排序。 */
-export interface SyncFolder {syncId:string;parentSyncId:string|null;uniqueKey:string;name:string;typeData:string;versionVectorJson:string;deletedAt:number|null;createdAt:number;updatedAt:number}
+export interface SyncFolder {sortOrder?:number|null;syncId:string;parentSyncId:string|null;uniqueKey:string;name:string;typeData:string;versionVectorJson:string;deletedAt:number|null;createdAt:number;updatedAt:number}
 export interface SyncLink {uniqueKey:string;comicUniqueKey:string;folderSyncId:string|null;typeData:string;versionVectorJson:string;deletedAt:number|null;createdAt:number;updatedAt:number}
 const map=(value:unknown):Record<string,unknown>=>{if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('同步文件夹或链接格式无效');return value as Record<string,unknown>;};
 const string=(value:unknown):string=>{if(typeof value!=='string')throw new Error('同步文件夹或链接字符串无效');return value;};
@@ -11,7 +11,7 @@ const nullableInteger=(value:unknown):number|null=>value==null?null:integer(valu
 
 export function parseSyncFolder(value:unknown):SyncFolder {
   const v=map(value);
-  return {syncId:v.syncId==null?'':string(v.syncId),parentSyncId:nullableString(v.parentSyncId),uniqueKey:string(v.uniqueKey),name:string(v.name),typeData:string(v.typeData),versionVectorJson:string(v.versionVectorJson),deletedAt:nullableInteger(v.deletedAt),createdAt:integer(v.createdAt),updatedAt:integer(v.updatedAt)};
+  return {...(v.sortOrder===undefined?{}:{sortOrder:nullableInteger(v.sortOrder)}),syncId:v.syncId==null?'':string(v.syncId),parentSyncId:nullableString(v.parentSyncId),uniqueKey:string(v.uniqueKey),name:string(v.name),typeData:string(v.typeData),versionVectorJson:string(v.versionVectorJson),deletedAt:nullableInteger(v.deletedAt),createdAt:integer(v.createdAt),updatedAt:integer(v.updatedAt)};
 }
 export function parseSyncLink(value:unknown):SyncLink {
   const v=map(value);

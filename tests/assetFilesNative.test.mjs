@@ -16,13 +16,15 @@ test('本地文件系统提交并读取资源，失败时清理临时文件', as
     remove: fs.unlink,
   };
   try {
-    const target = path.join(root, 'images', 'page');
+    // 模拟 Android / iOS 文件服务使用的正斜杠，同时在 Windows 临时目录操作真实文件。
+    const mobilePath = (...parts) => path.join(root, ...parts).split(path.sep).join('/');
+    const target = mobilePath('images', 'page');
     const store = new AssetFiles(adapter);
     await Promise.all([store.write(target, Uint8Array.of(1, 2)), store.write(target, Uint8Array.of(3))]);
-    const found = await store.find([{path: target, location: 'canonicalDownload'}], path.join(root, 'cache'));
+    const found = await store.find([{path: target, location: 'canonicalDownload'}], mobilePath('cache'));
     assert.deepEqual([...await store.read(found)], [1, 2]);
     const failing = new AssetFiles({...adapter, move: async () => { throw Error('move failed'); }});
-    await assert.rejects(failing.write(path.join(root, 'images', 'failed'), Uint8Array.of(4)), /move failed/);
+    await assert.rejects(failing.write(mobilePath('images', 'failed'), Uint8Array.of(4)), /move failed/);
     assert.deepEqual(await fs.readdir(path.join(root, 'images')), ['page']);
   } finally { await fs.rm(root, {recursive: true, force: true}); }
 });

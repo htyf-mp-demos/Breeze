@@ -1,5 +1,6 @@
 import React from 'react';
-import {Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { View } from 'react-native';
 import Svg,{Defs,LinearGradient,Rect,Stop} from 'react-native-svg';
 
 /** 渐变随标题行数增高，与源卡片的标题容器尺寸一致。 */

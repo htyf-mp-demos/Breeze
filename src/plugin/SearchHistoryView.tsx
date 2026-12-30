@@ -1,6 +1,7 @@
 import { filterSearchHistory } from './filterSearchHistory';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, View } from 'react-native';
 
 /** 搜索历史沿用原版的排序、长按删除和清空交互。 */
 export function SearchHistoryView({

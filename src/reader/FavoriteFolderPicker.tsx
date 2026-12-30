@@ -1,6 +1,7 @@
 import { targetRows } from './FolderChoices';
 import React, { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, View } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { SelectionSheet } from '../ui/SelectionSheet';
 import type { FolderShelfStore } from './folderShelfStore';
@@ -141,17 +142,6 @@ export function FavoriteFolderPicker({
           >
             选择收藏夹
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="新建收藏夹"
-            onPress={() => {
-              setCreating(true);
-              setError('');
-            }}
-            style={{ padding: 10 }}
-          >
-            <Text style={{ color: colors.accent }}>新建</Text>
-          </Pressable>
         </View>
       }
       footer={close => (
@@ -184,7 +174,13 @@ export function FavoriteFolderPicker({
         accessibilityLabel="搜索文件夹"
         placeholder="搜索文件夹"
         value={keyword}
-        onChangeText={setKeyword}
+        onChangeText={value => {
+          setKeyword(value);
+          if (value.trim()) {
+            setCreating(false);
+            setError('');
+          }
+        }}
         placeholderTextColor={colors.border}
         style={{ minHeight: 48, color: colors.text }}
       />
@@ -242,7 +238,25 @@ export function FavoriteFolderPicker({
         })()
       ) : (
         <>
-          {row(null, '根目录', 0, false)}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1 }}>{row(null, '根目录', 0, false)}</View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="新建收藏夹"
+              onPress={() => {
+                setCreating(true);
+                setError('');
+              }}
+              style={{
+                minHeight: 44,
+                minWidth: 44,
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}
+            >
+              <Text style={{ color: colors.accent }}>新建</Text>
+            </Pressable>
+          </View>
           <View key={revision}>{tree(null, 0)}</View>
         </>
       )}

@@ -1,5 +1,6 @@
 import React from 'react';
-import {FlatList, Pressable, Text, View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { FlatList, Pressable, View } from 'react-native';
 import Svg, {Path} from 'react-native-svg';
 import type {SearchBookmark} from './searchBookmarkStore';
 

@@ -31,3 +31,13 @@ test('新建目录后自动选中，取消只放弃选择',async()=>{
  expect(store.create).toHaveBeenCalledWith('favorite',null,'新目录');expect(press('新目录').props.accessibilityState.checked).toBe(true);
  await act(async()=>press('取消').props.onPress());expect(onResult).toHaveBeenCalledWith(null);await act(async()=>tree.unmount());
 });
+
+test('搜索隐藏根目录和新建入口，清空后同时恢复',async()=>{
+ const store={children:()=>[],folders:()=>[]};let tree;
+ await act(async()=>{tree=TestRenderer.create(<FavoriteFolderPicker store={store} initial={[null]} onResult={()=>{}}/>)});
+ const labels=()=>tree.root.findAllByType('Pressable').map(n=>n.props.accessibilityLabel);
+ const search=value=>act(async()=>tree.root.findAllByType('Input').find(n=>n.props.accessibilityLabel==='搜索文件夹').props.onChangeText(value));
+ await search('不存在');expect(labels()).not.toContain('根目录');expect(labels()).not.toContain('新建收藏夹');
+ await search('');expect(labels()).toEqual(expect.arrayContaining(['根目录','新建收藏夹']));
+ await act(async()=>tree.unmount());
+});

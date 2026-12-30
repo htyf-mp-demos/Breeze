@@ -1,7 +1,8 @@
 import {SelectionSheet} from '../ui/SelectionSheet';
 import {BottomSheetTextInput} from '@gorhom/bottom-sheet';
 import React,{useState} from 'react';
-import {Pressable,Switch,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, Switch, View } from 'react-native';
 import {applyAdvancedSearch,multiSearchValues,searchSwitchValue,type AdvancedField,type AdvancedSearch} from './advancedSearch';
 
 const button={paddingHorizontal:14,paddingVertical:10,margin:3,borderRadius:20};

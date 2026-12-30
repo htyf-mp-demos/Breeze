@@ -1,5 +1,6 @@
 import React,{forwardRef,useEffect,useImperativeHandle,useRef,useState} from 'react';
-import {ActivityIndicator,Pressable,Text,View,useWindowDimensions} from 'react-native';
+import { Text } from '../ui/AppText';
+import { ActivityIndicator, Pressable, View, useWindowDimensions } from 'react-native';
 import type {ComicPluginRuntime} from '../plugin/unifiedComicPlugin';
 import {appendPreviewUnique,fetchDetailPreview,previewCapability,type PreviewItem} from './detailPreview';
 /** 图源预览按源端规则分页；详情变化或离开时丢弃旧响应。 */

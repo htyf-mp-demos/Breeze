@@ -1,6 +1,8 @@
+import { useCalm } from '../ui/useCalm';
 import { capsuleRightInset } from '../ui/capsule';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Text, TextInput } from '../ui/AppText';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SearchToolbarIcon } from '../plugin/SearchToolbarIcon';
 import jssdk from '@htyf-mp/js-sdk';
 
@@ -52,6 +54,7 @@ export function ShelfTabs({
     const timer = setTimeout(() => input.current?.focus(), 150);
     return () => clearTimeout(timer);
   }, [filterOpen, expanded, disabled]);
+  const theme=useCalm(dark);
   const [draft, setDraft] = useState(keyword),
     pending = useRef<ReturnType<typeof setTimeout> | null>(null),
     keywordHandler = useRef(onKeyword);
@@ -133,7 +136,7 @@ export function ShelfTabs({
             }}
             style={{ padding: 8 }}
           >
-            <SearchToolbarIcon name="back" color={dark ? '#e6e0e9' : '#333'} />
+            <SearchToolbarIcon name="back" color={theme.text} />
           </Pressable>
           <View style={{ flex: 1, height: 44, position: 'relative' }}>
             <View
@@ -146,7 +149,7 @@ export function ShelfTabs({
                 flexDirection: 'row',
                 alignItems: 'center',
                 borderRadius: 22,
-                backgroundColor: dark ? '#2b2930' : '#f1eff5',
+                backgroundColor: theme.surface2,
                 paddingHorizontal: 12,
                 elevation: focused ? 3 : 0,
               }}
@@ -168,11 +171,11 @@ export function ShelfTabs({
                 }
                 onSubmitEditing={submitDraft}
                 placeholder="搜索书架"
-                placeholderTextColor={dark ? '#cac4d0' : '#777'}
+                placeholderTextColor={theme.hint}
                 style={{
                   flex: 1,
                   height: focused ? contentHeight : 44,
-                  color: dark ? '#e6e0e9' : '#222',
+                  color: theme.text,
                   fontSize: 16,
                   textAlignVertical: 'center',
                   paddingVertical: 8,
@@ -211,7 +214,7 @@ export function ShelfTabs({
               >
                 <SearchToolbarIcon
                   name="close"
-                  color={dark ? '#e6e0e9' : '#333'}
+                  color={theme.text}
                 />
               </Pressable>
             </View>
@@ -230,7 +233,7 @@ export function ShelfTabs({
               style={{
                 alignSelf: 'center',
                 flexDirection: 'row',
-                backgroundColor: dark ? '#37343b' : '#e9e6ed',
+                backgroundColor: theme.surface2,
                 padding: 4,
                 borderRadius: 20,
               }}
@@ -248,10 +251,7 @@ export function ShelfTabs({
                     paddingVertical: 6,
                     borderRadius: 16,
                     backgroundColor:
-                      selected === id
-                        ? dark
-                          ? '#625b71'
-                          : '#fff'
+                      selected === id ? theme.surface
                         : 'transparent',
                   }}
                 >
@@ -260,13 +260,7 @@ export function ShelfTabs({
                       fontSize: 14,
                       fontWeight: selected === id ? '700' : '600',
                       color:
-                        selected === id
-                          ? dark
-                            ? '#fff'
-                            : '#222'
-                          : dark
-                            ? '#cac4d0'
-                            : '#777',
+                        selected === id ? theme.accent : theme.secondary,
                     }}
                   >
                     {label}
@@ -291,7 +285,7 @@ export function ShelfTabs({
           >
             <SearchToolbarIcon
               name="search"
-              color={dark ? '#e6e0e9' : '#333'}
+              color={theme.text}
             />
           </Pressable>
         </>
@@ -313,7 +307,7 @@ export function ShelfTabs({
       >
         <SearchToolbarIcon
           name="tune"
-          color={filterActive ? '#2b8cee' : dark ? '#e6e0e9' : '#333'}
+          color={filterActive ? theme.accent : theme.text}
         />
         {filterActive && (
           <View
@@ -324,7 +318,7 @@ export function ShelfTabs({
               width: 8,
               height: 8,
               borderRadius: 4,
-              backgroundColor: '#2b8cee',
+              backgroundColor: theme.accent,
             }}
           />
         )}

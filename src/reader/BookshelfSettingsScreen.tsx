@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {Pressable,ScrollView,StatusBar,Switch,Text,View} from 'react-native';
+import { Text } from '../ui/AppText';
+import { Pressable, ScrollView, StatusBar, Switch, View } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import BottomSheet from '@gorhom/bottom-sheet';
 import {breezeStorage} from '../storage/storage';

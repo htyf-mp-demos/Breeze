@@ -21,3 +21,12 @@ test('读取配置失败会报告错误，不产生未处理的异步异常',asy
  let errors=0;const auto=new AutoReaderSync(()=>{throw Error('存储异常');},async()=>{},()=>errors++);
  await auto.tick();assert.equal(errors,1);
 });
+
+test('测试并保存只强制同步一次，不打开定时同步',async()=>{
+ const settings=defaultSyncSettings();settings.type='webdav';settings.autoSync=false;
+ let count=0;const auto=new AutoReaderSync(()=>settings,async()=>{count++;},error=>{throw error;});
+ await auto.tick(true);assert.equal(count,0);
+ settings.webdav={url:'https://example.com',username:'a',password:'b'};
+ await auto.tick(true);await auto.tick();
+ assert.equal(count,1);assert.equal(settings.autoSync,false);
+});
